@@ -1,0 +1,6 @@
+{
+  "name": "Lorito's-Social-INSS",
+  "description": "Plataforma independente de orientação, acolhimento e cidadania para ajudar brasileiros a identificar possíveis benefícios sociais e previdenciários, organizar documentos e compreender direitos junto ao INSS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

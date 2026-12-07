@@ -1,0 +1,202 @@
+import { initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  deleteUser,
+  type User,
+} from 'firebase/auth';
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  getDocFromServer,
+  setDoc,
+  addDoc,
+  collection,
+  getDocs,
+  deleteDoc,
+  query,
+  where,
+  limit,
+  serverTimestamp,
+} from 'firebase/firestore';
+import firebaseConfig from '../../firebase-applet-config.json';
+
+const app = initializeApp(firebaseConfig);
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const auth = getAuth(app);
+
+export const ADMIN_EMAIL = 'kawaicheirodevirus2026@gmail.com';
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null,
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+async function testConnection() {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Verifique a configuração do Firebase: cliente offline.');
+    }
+  }
+}
+
+void testConnection();
+
+export function isUserAdmin(user: User | null): boolean {
+  if (!user || !user.emailVerified) return false;
+  return user.email === ADMIN_EMAIL;
+}
+
+export async function signInWithGoogle(): Promise<User> {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const result = await signInWithPopup(auth, provider);
+  await ensureUserProfile(result.user);
+  return result.user;
+}
+
+export async function signOutUser(): Promise<void> {
+  await signOut(auth);
+}
+
+export async function ensureUserProfile(user: User): Promise<void> {
+  if (!user.emailVerified) return;
+  const userPath = `users/${user.uid}`;
+  const ref = doc(db, 'users', user.uid);
+  try {
+    const existing = await getDoc(ref);
+    if (!existing.exists()) {
+      await setDoc(ref, {
+        uid: user.uid,
+        displayName: (user.displayName || 'Cidadão').slice(0, 120),
+        email: (user.email || 'usuario@loritos.local').slice(0, 200),
+        accountStatus: 'active',
+        lgpdConsent: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, userPath);
+  }
+}
+
+export function makeSafeId(prefix: string): string {
+  const rand = Math.random().toString(36).slice(2, 10);
+  return `${prefix}_${Date.now()}_${rand}`.replace(/[^a-zA-Z0-9_-]/g, '');
+}
+
+export async function trackAnalyticsEvent(
+  eventType:
+    | 'verificador_concluido'
+    | 'assistente_mensagem'
+    | 'beneficio_visualizado'
+    | 'checklist_atualizado'
+    | 'negativa_analisada',
+  targetSlug: string,
+): Promise<void> {
+  try {
+    const id = makeSafeId('evt');
+    await setDoc(doc(db, 'analyticsEvents', id), {
+      eventType,
+      targetSlug: (targetSlug || 'geral').slice(0, 80),
+      createdAt: serverTimestamp(),
+    });
+  } catch {
+    // Eventos anônimos não devem interromper a jornada do cidadão
+  }
+}
+
+export async function deleteAllUserDataAndAccount(user: User): Promise<void> {
+  const uid = user.uid;
+  const subcollections = [
+    'consultations',
+    'checklists',
+    'milestones',
+    'chatSessions',
+    'denialAnalyses',
+  ];
+
+  for (const sub of subcollections) {
+    const path = `users/${uid}/${sub}`;
+    try {
+      const q = query(
+        collection(db, 'users', uid, sub),
+        where('userId', '==', uid),
+        limit(100),
+      );
+      const snap = await getDocs(q);
+      for (const item of snap.docs) {
+        await deleteDoc(item.ref);
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  }
+
+  try {
+    await deleteDoc(doc(db, 'users', uid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `users/${uid}`);
+  }
+
+  try {
+    await deleteUser(user);
+  } catch {
+    await signOut(auth);
+  }
+}
+
+export { addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, where };

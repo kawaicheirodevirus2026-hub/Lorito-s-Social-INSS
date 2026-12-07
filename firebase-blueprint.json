@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Cadastro opcional do cidadão com consentimento LGPD, sem armazenamento de senhas Gov.br ou dados médicos.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "accountStatus": { "type": "string", "enum": ["active", "restricted"] },
+        "lgpdConsent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "accountStatus", "lgpdConsent", "createdAt", "updatedAt"]
+    },
+    "BenefitConsultation": {
+      "title": "BenefitConsultation",
+      "description": "Consulta salva do verificador inteligente de benefícios.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "situation": { "type": "string", "maxLength": 120 },
+        "ageBracket": { "type": "string", "maxLength": 60 },
+        "workStatus": { "type": "string", "maxLength": 80 },
+        "hasInssContribution": { "type": "string", "maxLength": 60 },
+        "hasDisabilityOrImpairment": { "type": "string", "maxLength": 60 },
+        "householdIncome": { "type": "string", "maxLength": 80 },
+        "hasCadUnico": { "type": "string", "maxLength": 60 },
+        "aiSummary": { "type": "string", "maxLength": 4000 },
+        "suggestedSlugs": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "situation", "ageBracket", "aiSummary", "suggestedSlugs", "createdAt", "updatedAt"]
+    },
+    "DocumentChecklist": {
+      "title": "DocumentChecklist",
+      "description": "Progresso pessoal de organização de documentos por benefício.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "benefitSlug": { "type": "string", "maxLength": 80 },
+        "benefitTitle": { "type": "string", "maxLength": 160 },
+        "completedIds": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "benefitSlug", "benefitTitle", "completedIds", "notes", "createdAt", "updatedAt"]
+    },
+    "PersonalMilestone": {
+      "title": "PersonalMilestone",
+      "description": "Registro de datas importantes, perícias e etapas pessoais do cidadão.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "targetDate": { "type": "string", "maxLength": 32 },
+        "category": { "type": "string", "enum": ["pericia", "protocolo", "documento", "recurso", "cras"] },
+        "status": { "type": "string", "enum": ["pendente", "em_andamento", "concluido"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "targetDate", "category", "status", "notes", "createdAt", "updatedAt"]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "Conversas salvas com o Lorito Assistente Social.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "preview": { "type": "string", "maxLength": 500 },
+        "messages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "preview", "messages", "createdAt", "updatedAt"]
+    },
+    "DenialAnalysis": {
+      "title": "DenialAnalysis",
+      "description": "Análises salvas da ferramenta Meu benefício foi negado.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "benefitType": { "type": "string", "maxLength": 120 },
+        "denialDate": { "type": "string", "maxLength": 32 },
+        "denialReason": { "type": "string", "maxLength": 1000 },
+        "hasDenialLetter": { "type": "boolean" },
+        "aiGuidance": { "type": "string", "maxLength": 5000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "benefitType", "denialDate", "denialReason", "hasDenialLetter", "aiGuidance", "createdAt", "updatedAt"]
+    },
+    "CmsBenefitGuide": {
+      "title": "CmsBenefitGuide",
+      "description": "Atualizações editoriais de orientações sobre benefícios gerenciadas pelo administrador.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 160 },
+        "summary": { "type": "string", "maxLength": 1500 },
+        "statusNote": { "type": "string", "maxLength": 800 },
+        "officialUrl": { "type": "string", "maxLength": 300 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "summary", "statusNote", "officialUrl", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "CmsFaq": {
+      "title": "CmsFaq",
+      "description": "Perguntas frequentes administradas no painel administrativo.",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string", "maxLength": 300 },
+        "answer": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "maxLength": 80 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["question", "answer", "category", "published", "createdAt", "updatedAt"]
+    },
+    "CmsNotice": {
+      "title": "CmsNotice",
+      "description": "Avisos e comunicados da plataforma gerenciados pelo administrador.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 180 },
+        "body": { "type": "string", "maxLength": 2000 },
+        "severity": { "type": "string", "enum": ["info", "alerta", "importante"] },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "severity", "published", "createdAt", "updatedAt"]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Eventos anônimos agregados de uso sem dados pessoais ou médicos.",
+      "type": "object",
+      "properties": {
+        "eventType": { "type": "string", "enum": ["verificador_concluido", "assistente_mensagem", "beneficio_visualizado", "checklist_atualizado", "negativa_analisada"] },
+        "targetSlug": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventType", "targetSlug", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil básico do usuário autenticado com consentimento LGPD."
+    },
+    "/users/{userId}/consultations/{consultationId}": {
+      "schema": { "$ref": "#/entities/BenefitConsultation" },
+      "description": "Consultas salvas do verificador inteligente de benefícios (acesso exclusivo do titular)."
+    },
+    "/users/{userId}/checklists/{checklistId}": {
+      "schema": { "$ref": "#/entities/DocumentChecklist" },
+      "description": "Listas de documentos marcadas pelo titular (acesso exclusivo do titular)."
+    },
+    "/users/{userId}/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/PersonalMilestone" },
+      "description": "Etapas pessoais e datas importantes do titular (acesso exclusivo do titular)."
+    },
+    "/users/{userId}/chatSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChatSession" },
+      "description": "Sessões salvas de conversa com o Lorito Assistente Social (acesso exclusivo do titular)."
+    },
+    "/users/{userId}/denialAnalyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/DenialAnalysis" },
+      "description": "Análises salvas de indeferimentos (acesso exclusivo do titular)."
+    },
+    "/cmsBenefits/{benefitId}": {
+      "schema": { "$ref": "#/entities/CmsBenefitGuide" },
+      "description": "Orientações editoriais de benefícios publicadas pelo administrador."
+    },
+    "/cmsFaqs/{faqId}": {
+      "schema": { "$ref": "#/entities/CmsFaq" },
+      "description": "Perguntas frequentes gerenciadas pelo administrador."
+    },
+    "/cmsNotices/{noticeId}": {
+      "schema": { "$ref": "#/entities/CmsNotice" },
+      "description": "Avisos e comunicados da plataforma gerenciados pelo administrador."
+    },
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Métricas anônimas de uso sem PII para o painel administrativo."
+    }
+  }
+}

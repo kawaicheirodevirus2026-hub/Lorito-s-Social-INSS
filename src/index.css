@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: #F1F5F9;
+  --bg-header: rgba(255, 255, 255, 0.95);
+  --bg-footer: #0B2545;
+  --text-footer: #E2E8F0;
+  --text-footer-muted: #CBD5E1;
+  --border-subtle: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --text-primary: #0B2545;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --accent-primary: #0B2545;
+  --accent-primary-hover: #163A66;
+  --accent-primary-text: #FFFFFF;
+  --accent-secondary: #15803D;
+  --accent-secondary-hover: #166534;
+  --accent-secondary-text: #FFFFFF;
+  --accent-link: #1D4ED8;
+  --accent-soft-bg: #E0F2FE;
+  --accent-soft-border: #BAE6FD;
+  --accent-soft-text: #0B2545;
+  --tint-1: #E0F2FE;
+  --tint-2: #DCFCE7;
+  --tint-3: #EEF2FF;
+  --tint-4: #FEF3C7;
+  --tint-5: #F1F5F9;
+  --card-shadow: none;
+}
+
+html.theme-candy {
+  --bg-canvas: #FFF9FC;
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: #FFF3DF;
+  --bg-header: rgba(255, 246, 250, 0.96);
+  --bg-footer: #2D2246;
+  --text-footer: #F8F4FF;
+  --text-footer-muted: #E5D4FF;
+  --border-subtle: #EBD8EC;
+  --border-strong: #D4BBE6;
+  --text-primary: #231942;
+  --text-secondary: #4A3E6B;
+  --text-muted: #675B87;
+  --accent-primary: #432C7A;
+  --accent-primary-hover: #321F5E;
+  --accent-primary-text: #FFFFFF;
+  --accent-secondary: #1F6F54;
+  --accent-secondary-hover: #175741;
+  --accent-secondary-text: #FFFFFF;
+  --accent-link: #3B2870;
+  --accent-soft-bg: #CFE8FF;
+  --accent-soft-border: #A8D4FF;
+  --accent-soft-text: #231942;
+  --tint-1: #FFD6E8;
+  --tint-2: #FFE5B4;
+  --tint-3: #D9F8C4;
+  --tint-4: #CFE8FF;
+  --tint-5: #E5D4FF;
+  --card-shadow: 0 2px 10px rgba(67, 44, 122, 0.05);
+}
+
+html.theme-tron {
+  --bg-canvas: #05070D;
+  --bg-surface: #0E131E;
+  --bg-surface-alt: #202734;
+  --bg-header: rgba(5, 7, 13, 0.94);
+  --bg-footer: #05070D;
+  --text-footer: #8AF3FF;
+  --text-footer-muted: #93B5C6;
+  --border-subtle: #202734;
+  --border-strong: #2D6CDF;
+  --text-primary: #E8FCFF;
+  --text-secondary: #B4DAE6;
+  --text-muted: #8AF3FF;
+  --accent-primary: #00D9FF;
+  --accent-primary-hover: #8AF3FF;
+  --accent-primary-text: #05070D;
+  --accent-secondary: #2D6CDF;
+  --accent-secondary-hover: #3B7DF0;
+  --accent-secondary-text: #FFFFFF;
+  --accent-link: #00D9FF;
+  --accent-soft-bg: #122136;
+  --accent-soft-border: #2D6CDF;
+  --accent-soft-text: #8AF3FF;
+  --tint-1: #102033;
+  --tint-2: #14273D;
+  --tint-3: #1A2438;
+  --tint-4: #202734;
+  --tint-5: #0D1829;
+  --card-shadow: 0 0 18px rgba(0, 217, 255, 0.12);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+html.a11y-large {
+  font-size: 18px;
+}
+
+html.a11y-xlarge {
+  font-size: 20px;
+}
+
+html.a11y-high-contrast:not(.theme-tron) {
+  --bg-canvas: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --border-subtle: #0B2545;
+  --text-primary: #051324;
+  --text-secondary: #0B2545;
+}
+
+html.theme-tron.a11y-high-contrast {
+  --bg-canvas: #000000;
+  --bg-surface: #05070D;
+  --border-subtle: #00D9FF;
+  --text-primary: #FFFFFF;
+  --text-secondary: #8AF3FF;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.themed-card {
+  background-color: var(--bg-surface);
+  border-color: var(--border-subtle);
+  box-shadow: var(--card-shadow);
+}
+
+.themed-surface-alt {
+  background-color: var(--bg-surface-alt);
+  border-color: var(--border-subtle);
+}
+
+.tron-ring-hover:hover {
+  border-color: var(--border-strong);
+}
+
+html.theme-tron .tron-glow-accent {
+  box-shadow: 0 0 16px rgba(0, 217, 255, 0.25);
+}

@@ -1,0 +1,348 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'kawaicheirodevirus2026@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'accountStatus', 'lgpdConsent', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'accountStatus', 'lgpdConsent', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 &&
+        data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() > 0 && data.email.size() <= 200 &&
+        data.accountStatus in ['active', 'restricted'] &&
+        data.lgpdConsent is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidConsultation(data, userId) {
+      return data.keys().hasAll(['userId', 'situation', 'ageBracket', 'workStatus', 'hasInssContribution', 'hasDisabilityOrImpairment', 'householdIncome', 'hasCadUnico', 'aiSummary', 'suggestedSlugs', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'situation', 'ageBracket', 'workStatus', 'hasInssContribution', 'hasDisabilityOrImpairment', 'householdIncome', 'hasCadUnico', 'aiSummary', 'suggestedSlugs', 'createdAt', 'updatedAt']) &&
+        data.userId == userId &&
+        data.situation is string && data.situation.size() <= 120 &&
+        data.ageBracket is string && data.ageBracket.size() <= 60 &&
+        data.workStatus is string && data.workStatus.size() <= 80 &&
+        data.hasInssContribution is string && data.hasInssContribution.size() <= 60 &&
+        data.hasDisabilityOrImpairment is string && data.hasDisabilityOrImpairment.size() <= 60 &&
+        data.householdIncome is string && data.householdIncome.size() <= 80 &&
+        data.hasCadUnico is string && data.hasCadUnico.size() <= 60 &&
+        data.aiSummary is string && data.aiSummary.size() <= 4000 &&
+        data.suggestedSlugs is list && data.suggestedSlugs.size() <= 12 &&
+        (data.suggestedSlugs.size() == 0 || (data.suggestedSlugs[0] is string && data.suggestedSlugs[0].size() <= 80)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChecklist(data, userId) {
+      return data.keys().hasAll(['userId', 'benefitSlug', 'benefitTitle', 'completedIds', 'notes', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'benefitSlug', 'benefitTitle', 'completedIds', 'notes', 'createdAt', 'updatedAt']) &&
+        data.userId == userId &&
+        data.benefitSlug is string && data.benefitSlug.size() > 0 && data.benefitSlug.size() <= 80 &&
+        data.benefitTitle is string && data.benefitTitle.size() > 0 && data.benefitTitle.size() <= 160 &&
+        data.completedIds is list && data.completedIds.size() <= 30 &&
+        (data.completedIds.size() == 0 || (data.completedIds[0] is string && data.completedIds[0].size() <= 80)) &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMilestone(data, userId) {
+      return data.keys().hasAll(['userId', 'title', 'targetDate', 'category', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'title', 'targetDate', 'category', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        data.userId == userId &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 160 &&
+        data.targetDate is string && data.targetDate.size() <= 32 &&
+        data.category in ['pericia', 'protocolo', 'documento', 'recurso', 'cras'] &&
+        data.status in ['pendente', 'em_andamento', 'concluido'] &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChatSession(data, userId) {
+      return data.keys().hasAll(['userId', 'title', 'preview', 'messages', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'title', 'preview', 'messages', 'createdAt', 'updatedAt']) &&
+        data.userId == userId &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 160 &&
+        data.preview is string && data.preview.size() <= 500 &&
+        data.messages is list && data.messages.size() <= 40 &&
+        (data.messages.size() == 0 || (data.messages[0] is map && data.messages[0].role is string && data.messages[0].text is string && data.messages[0].text.size() <= 4000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDenialAnalysis(data, userId) {
+      return data.keys().hasAll(['userId', 'benefitType', 'denialDate', 'denialReason', 'hasDenialLetter', 'aiGuidance', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'benefitType', 'denialDate', 'denialReason', 'hasDenialLetter', 'aiGuidance', 'createdAt', 'updatedAt']) &&
+        data.userId == userId &&
+        data.benefitType is string && data.benefitType.size() > 0 && data.benefitType.size() <= 120 &&
+        data.denialDate is string && data.denialDate.size() <= 32 &&
+        data.denialReason is string && data.denialReason.size() > 0 && data.denialReason.size() <= 1000 &&
+        data.hasDenialLetter is bool &&
+        data.aiGuidance is string && data.aiGuidance.size() <= 5000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCmsBenefit(data) {
+      return data.keys().hasAll(['slug', 'title', 'summary', 'statusNote', 'officialUrl', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['slug', 'title', 'summary', 'statusNote', 'officialUrl', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.slug is string && data.slug.size() > 0 && data.slug.size() <= 80 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 160 &&
+        data.summary is string && data.summary.size() <= 1500 &&
+        data.statusNote is string && data.statusNote.size() <= 800 &&
+        data.officialUrl is string && data.officialUrl.size() <= 300 &&
+        data.updatedBy is string && data.updatedBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCmsFaq(data) {
+      return data.keys().hasAll(['question', 'answer', 'category', 'published', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['question', 'answer', 'category', 'published', 'createdAt', 'updatedAt']) &&
+        data.question is string && data.question.size() > 0 && data.question.size() <= 300 &&
+        data.answer is string && data.answer.size() > 0 && data.answer.size() <= 2000 &&
+        data.category is string && data.category.size() > 0 && data.category.size() <= 80 &&
+        data.published is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCmsNotice(data) {
+      return data.keys().hasAll(['title', 'body', 'severity', 'published', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'body', 'severity', 'published', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 180 &&
+        data.body is string && data.body.size() > 0 && data.body.size() <= 2000 &&
+        data.severity in ['info', 'alerta', 'importante'] &&
+        data.published is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll(['eventType', 'targetSlug', 'createdAt']) &&
+        data.keys().hasOnly(['eventType', 'targetSlug', 'createdAt']) &&
+        data.eventType in ['verificador_concluido', 'assistente_mensagem', 'beneficio_visualizado', 'checklist_atualizado', 'negativa_analisada'] &&
+        data.targetSlug is string && data.targetSlug.size() <= 80 &&
+        data.createdAt is timestamp;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isVerifiedUser() && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().accountStatus == 'active' &&
+        incoming().lgpdConsent == true &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(userId) && incoming().accountStatus == existing().accountStatus && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'lgpdConsent', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /consultations/{consultationId} {
+        allow get: if isValidId(userId) && isValidId(consultationId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(consultationId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidConsultation(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(consultationId) &&
+          isOwner(userId) &&
+          isValidConsultation(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['aiSummary', 'suggestedSlugs', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(consultationId) && isOwner(userId);
+      }
+
+      match /checklists/{checklistId} {
+        allow get: if isValidId(userId) && isValidId(checklistId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(checklistId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidChecklist(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(checklistId) &&
+          isOwner(userId) &&
+          isValidChecklist(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().benefitSlug == existing().benefitSlug &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['completedIds', 'notes', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(checklistId) && isOwner(userId);
+      }
+
+      match /milestones/{milestoneId} {
+        allow get: if isValidId(userId) && isValidId(milestoneId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(milestoneId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidMilestone(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(milestoneId) &&
+          isOwner(userId) &&
+          isValidMilestone(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'targetDate', 'category', 'status', 'notes', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(milestoneId) && isOwner(userId);
+      }
+
+      match /chatSessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(sessionId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidChatSession(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(sessionId) &&
+          isOwner(userId) &&
+          isValidChatSession(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'preview', 'messages', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+      }
+
+      match /denialAnalyses/{analysisId} {
+        allow get: if isValidId(userId) && isValidId(analysisId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(analysisId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidDenialAnalysis(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(analysisId) &&
+          isOwner(userId) &&
+          isValidDenialAnalysis(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['aiGuidance', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(analysisId) && isOwner(userId);
+      }
+    }
+
+    match /cmsBenefits/{benefitId} {
+      allow get: if isValidId(benefitId);
+      allow list: if true;
+      allow create: if isValidId(benefitId) &&
+        isAdmin() &&
+        isValidCmsBenefit(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(benefitId) &&
+        isAdmin() &&
+        isValidCmsBenefit(incoming()) &&
+        incoming().slug == existing().slug &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'statusNote', 'officialUrl', 'updatedBy', 'updatedAt']);
+      allow delete: if isValidId(benefitId) && isAdmin();
+    }
+
+    match /cmsFaqs/{faqId} {
+      allow get: if isValidId(faqId);
+      allow list: if true;
+      allow create: if isValidId(faqId) &&
+        isAdmin() &&
+        isValidCmsFaq(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(faqId) &&
+        isAdmin() &&
+        isValidCmsFaq(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['question', 'answer', 'category', 'published', 'updatedAt']);
+      allow delete: if isValidId(faqId) && isAdmin();
+    }
+
+    match /cmsNotices/{noticeId} {
+      allow get: if isValidId(noticeId);
+      allow list: if true;
+      allow create: if isValidId(noticeId) &&
+        isAdmin() &&
+        isValidCmsNotice(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(noticeId) &&
+        isAdmin() &&
+        isValidCmsNotice(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'severity', 'published', 'updatedAt']);
+      allow delete: if isValidId(noticeId) && isAdmin();
+    }
+
+    match /analyticsEvents/{eventId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(eventId) &&
+        isValidAnalyticsEvent(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
