@@ -111,10 +111,13 @@ export async function checkIsAdminRemote(user: User | null): Promise<boolean> {
   }
 }
 
+const inFlightProfileEnsures = new Map<string, Promise<void>>();
+
 export async function signInWithGoogle(): Promise<User> {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   const result = await signInWithPopup(auth, provider);
+  await result.user.getIdToken();
   await ensureUserProfile(result.user);
   return result.user;
 }
@@ -125,24 +128,50 @@ export async function signOutUser(): Promise<void> {
 
 export async function ensureUserProfile(user: User): Promise<void> {
   if (!user.emailVerified) return;
-  const userPath = `users/${user.uid}`;
-  const ref = doc(db, 'users', user.uid);
-  try {
-    const existing = await getDoc(ref);
-    if (!existing.exists()) {
-      await setDoc(ref, {
-        uid: user.uid,
-        displayName: (user.displayName || 'Cidadão').slice(0, 120),
-        email: (user.email || 'usuario@loritos.local').slice(0, 200),
-        accountStatus: 'active',
-        lgpdConsent: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, userPath);
+
+  const existingPromise = inFlightProfileEnsures.get(user.uid);
+  if (existingPromise) {
+    return existingPromise;
   }
+
+  const task = (async () => {
+    const userPath = `users/${user.uid}`;
+    const ref = doc(db, 'users', user.uid);
+    try {
+      await user.getIdToken();
+      const existing = await getDoc(ref);
+      if (!existing.exists()) {
+        const safeName = (user.displayName || '').trim().slice(0, 120) || 'Cidadão';
+        const safeEmail =
+          (user.email || '').trim().slice(0, 200) || 'usuario@loritos.local';
+        await setDoc(ref, {
+          uid: user.uid,
+          displayName: safeName,
+          email: safeEmail,
+          accountStatus: 'active',
+          lgpdConsent: true,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } catch (error) {
+      // Se outra aba/evento acabou de criar o documento simultaneamente, confirma leitura antes de falhar
+      try {
+        const retrySnap = await getDoc(ref);
+        if (retrySnap.exists()) {
+          return;
+        }
+      } catch {
+        // segue para o handler estruturado abaixo
+      }
+      handleFirestoreError(error, OperationType.WRITE, userPath);
+    } finally {
+      inFlightProfileEnsures.delete(user.uid);
+    }
+  })();
+
+  inFlightProfileEnsures.set(user.uid, task);
+  return task;
 }
 
 export function makeSafeId(prefix: string): string {

@@ -326,14 +326,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const nextStatus =
       target.accountStatus === 'active' ? 'restricted' : 'active';
     try {
-      await setDoc(
-        doc(db, 'users', target.uid),
-        {
-          accountStatus: nextStatus,
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true },
-      );
+      await updateDoc(doc(db, 'users', target.uid), {
+        accountStatus: nextStatus,
+        updatedAt: serverTimestamp(),
+      });
       await loadAdminData();
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `users/${target.uid}`);

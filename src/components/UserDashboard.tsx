@@ -29,6 +29,7 @@ import {
   setDoc,
   signInWithGoogle,
   signOutUser,
+  updateDoc,
   where,
 } from '../lib/firebase';
 import type {
@@ -216,14 +217,10 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
 
     const path = `users/${user.uid}/milestones/${item.id}`;
     try {
-      await setDoc(
-        doc(db, 'users', user.uid, 'milestones', item.id),
-        {
-          status: nextStatus,
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true },
-      );
+      await updateDoc(doc(db, 'users', user.uid, 'milestones', item.id), {
+        status: nextStatus,
+        updatedAt: serverTimestamp(),
+      });
       setMilestones((prev) =>
         prev.map((m) => (m.id === item.id ? { ...m, status: nextStatus } : m)),
       );

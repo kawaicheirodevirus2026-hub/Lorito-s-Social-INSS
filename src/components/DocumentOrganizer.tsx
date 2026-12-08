@@ -19,6 +19,7 @@ import {
   setDoc,
   signInWithGoogle,
   trackAnalyticsEvent,
+  updateDoc,
 } from '../lib/firebase';
 
 interface DocumentOrganizerProps {
@@ -128,13 +129,9 @@ export const DocumentOrganizer: React.FC<DocumentOrganizerProps> = ({
         const ref = doc(db, 'users', currentUser.uid, 'checklists', benefit.slug);
         const existing = await getDoc(ref);
         if (existing.exists()) {
-          await setDoc(ref, {
-            userId: currentUser.uid,
-            benefitSlug: benefit.slug.slice(0, 80),
-            benefitTitle: benefit.title.slice(0, 160),
+          await updateDoc(ref, {
             completedIds: completedIds.slice(0, 30),
             notes: notes.slice(0, 1000),
-            createdAt: existing.data().createdAt,
             updatedAt: serverTimestamp(),
           });
         } else {

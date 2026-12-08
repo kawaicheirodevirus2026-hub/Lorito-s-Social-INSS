@@ -19,6 +19,7 @@ import {
   setDoc,
   signInWithGoogle,
   trackAnalyticsEvent,
+  updateDoc,
 } from '../lib/firebase';
 import type { ChatMessage, SavedChatSession } from '../types';
 
@@ -153,19 +154,25 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
       }));
 
       const path = `users/${currentUser.uid}/chatSessions/${sessionId}`;
+      const sessionRef = doc(db, 'users', currentUser.uid, 'chatSessions', sessionId);
       try {
-        await setDoc(
-          doc(db, 'users', currentUser.uid, 'chatSessions', sessionId),
-          {
+        if (activeSessionId) {
+          await updateDoc(sessionRef, {
+            title: firstUserMsg.slice(0, 140),
+            preview: lastMsg.slice(0, 480),
+            messages: trimmedMessages,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          await setDoc(sessionRef, {
             userId: currentUser.uid,
             title: firstUserMsg.slice(0, 140),
             preview: lastMsg.slice(0, 480),
             messages: trimmedMessages,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-          },
-          { merge: Boolean(activeSessionId) },
-        );
+          });
+        }
         setActiveSessionId(sessionId);
         setSavedNotice('Conversa salva no seu Painel para retomar quando quiser.');
       } catch (fsErr) {
