@@ -2,15 +2,18 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
   BookOpen,
+  Eye,
   HelpCircle,
   Loader2,
   Lock,
   LogIn,
   LogOut,
   Megaphone,
+  Palette,
   Plus,
   ShieldCheck,
   Trash2,
+  Type as TypeIcon,
   Users,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
@@ -38,6 +41,8 @@ import type {
   CmsBenefitOverride,
   CmsFaqItem,
   CmsNoticeItem,
+  FontScale,
+  ThemePalette,
   UserProfileRecord,
 } from '../types';
 
@@ -45,7 +50,21 @@ interface AdminPanelProps {
   user: User | null;
   isAdmin: boolean;
   onCmsUpdated: () => void;
+  fontScale: FontScale;
+  onChangeFontScale: (scale: FontScale) => void;
+  highContrast: boolean;
+  onToggleHighContrast: () => void;
+  themePalette: ThemePalette;
+  onChangeThemePalette: (palette: ThemePalette) => void;
 }
+
+const PALETTE_OPTIONS: { id: ThemePalette; label: string; swatch: string }[] = [
+  { id: 'classic', label: 'Clássico', swatch: '#0B2545' },
+  { id: 'candy', label: 'Candy Pastel', swatch: '#FFD6E8' },
+  { id: 'mint-sky', label: 'Mint & Sky', swatch: '#D9F8C4' },
+  { id: 'peach-lavender', label: 'Peach & Lavanda', swatch: '#FFE5B4' },
+  { id: 'tron', label: 'TRON', swatch: '#00D9FF' },
+];
 
 type AdminTab = 'stats' | 'benefits' | 'faqs' | 'notices' | 'users';
 
@@ -53,6 +72,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   user,
   isAdmin,
   onCmsUpdated,
+  fontScale,
+  onChangeFontScale,
+  highContrast,
+  onToggleHighContrast,
+  themePalette,
+  onChangeThemePalette,
 }) => {
   const [tab, setTab] = useState<AdminTab>('stats');
   const [loading, setLoading] = useState(false);
@@ -149,9 +174,76 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   };
 
+  const appearanceControls = (
+    <div className="themed-surface-alt mt-5 rounded-xl border p-4 text-xs text-[var(--text-secondary)]">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+        <div className="flex items-center gap-1.5">
+          <TypeIcon className="h-3.5 w-3.5 text-[var(--text-primary)]" aria-hidden="true" />
+          <span className="font-medium text-[var(--text-primary)]">Letra:</span>
+          <div className="inline-flex items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] p-0.5">
+            {(['normal', 'large', 'xlarge'] as FontScale[]).map((scale) => (
+              <button
+                key={scale}
+                type="button"
+                onClick={() => onChangeFontScale(scale)}
+                className={`rounded px-2 py-1 font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  fontScale === scale
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-text)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-alt)]'
+                }`}
+              >
+                {scale === 'normal' ? 'Padrão' : scale === 'large' ? 'Grande' : 'Extra'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Palette className="h-3.5 w-3.5 text-[var(--text-primary)]" aria-hidden="true" />
+          <span className="font-medium text-[var(--text-primary)]">Paleta:</span>
+          <div className="inline-flex flex-wrap items-center gap-0.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] p-0.5">
+            {PALETTE_OPTIONS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onChangeThemePalette(item.id)}
+                className={`inline-flex items-center gap-1.5 rounded px-2 py-1 font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  themePalette === item.id
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-text)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-alt)]'
+                }`}
+              >
+                <span
+                  className="h-2.5 w-2.5 rounded-full border border-black/20 shrink-0"
+                  style={{ backgroundColor: item.swatch }}
+                  aria-hidden="true"
+                />
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggleHighContrast}
+          aria-pressed={highContrast}
+          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-medium transition-colors whitespace-nowrap shrink-0 ${
+            highContrast
+              ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-text)]'
+              : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]'
+          }`}
+        >
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{highContrast ? 'Contraste Alto' : 'Contraste'}</span>
+        </button>
+      </div>
+    </div>
+  );
+
   if (!user || !isAdmin) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
+      <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
         <div className="themed-card rounded-2xl border p-8">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-soft-bg)] text-[var(--accent-link)]">
             <Lock className="h-6 w-6" aria-hidden="true" />
@@ -209,6 +301,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </button>
             )}
           </div>
+
+          {appearanceControls}
         </div>
       </div>
     );
@@ -360,6 +454,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </span>
           </div>
         </div>
+
+        {appearanceControls}
 
         <div className="themed-surface-alt mt-6 flex flex-wrap gap-1.5 rounded-xl border p-1.5">
           {[

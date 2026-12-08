@@ -19,7 +19,6 @@ import {
 } from './data/benefitsCatalog';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
-import { AccessibilityBar, type FontScale } from './components/AccessibilityBar';
 import { Footer } from './components/Footer';
 import { HomePage } from './components/HomePage';
 import { SmartVerifier } from './components/SmartVerifier';
@@ -29,6 +28,7 @@ import { AssistantChat } from './components/AssistantChat';
 import { DocumentOrganizer } from './components/DocumentOrganizer';
 import { DenialAnalyzer } from './components/DenialAnalyzer';
 import { UrlInspector } from './components/UrlInspector';
+import { PartnersBoard } from './components/PartnersBoard';
 import { UserDashboard } from './components/UserDashboard';
 import { AdminPanel } from './components/AdminPanel';
 import { PrivacyLgpdPage } from './components/PrivacyLgpdPage';
@@ -38,6 +38,7 @@ import type {
   CmsBenefitOverride,
   CmsFaqItem,
   CmsNoticeItem,
+  FontScale,
   SavedChatSession,
   ThemePalette,
 } from './types';
@@ -64,7 +65,13 @@ export default function App() {
   const [highContrast, setHighContrast] = useState(false);
   const [themePalette, setThemePalette] = useState<ThemePalette>(() => {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'candy' || saved === 'tron' || saved === 'classic') {
+    if (
+      saved === 'candy' ||
+      saved === 'tron' ||
+      saved === 'mint-sky' ||
+      saved === 'peach-lavender' ||
+      saved === 'classic'
+    ) {
       return saved;
     }
     return 'classic';
@@ -134,12 +141,18 @@ export default function App() {
       'a11y-high-contrast',
       'theme-candy',
       'theme-tron',
+      'theme-mint-sky',
+      'theme-peach-lavender',
     );
     if (fontScale === 'large') html.classList.add('a11y-large');
     if (fontScale === 'xlarge') html.classList.add('a11y-xlarge');
     if (highContrast) html.classList.add('a11y-high-contrast');
     if (themePalette === 'candy') html.classList.add('theme-candy');
     if (themePalette === 'tron') html.classList.add('theme-tron');
+    if (themePalette === 'mint-sky') html.classList.add('theme-mint-sky');
+    if (themePalette === 'peach-lavender') {
+      html.classList.add('theme-peach-lavender');
+    }
     localStorage.setItem(THEME_STORAGE_KEY, themePalette);
   }, [fontScale, highContrast, themePalette]);
 
@@ -179,17 +192,7 @@ export default function App() {
           onNavigate={navigate}
           user={user}
           isAdmin={adminStatus}
-        />
-
-        <AccessibilityBar
-          fontScale={fontScale}
-          onChangeFontScale={setFontScale}
-          highContrast={highContrast}
-          onToggleHighContrast={() => setHighContrast((prev) => !prev)}
-          themePalette={themePalette}
-          onChangeThemePalette={setThemePalette}
-          onNavigate={navigate}
-          isAdmin={adminStatus}
+          topNotice={cmsNotices.find((n) => n.published)}
         />
 
         <main className="flex-1">
@@ -259,6 +262,8 @@ export default function App() {
 
           {currentPage === 'inspecao-url' && <UrlInspector />}
 
+          {currentPage === 'parceiros' && <PartnersBoard />}
+
           {currentPage === 'painel' && (
             <UserDashboard
               user={user}
@@ -275,6 +280,12 @@ export default function App() {
               user={user}
               isAdmin={adminStatus}
               onCmsUpdated={() => void loadPublicCms()}
+              fontScale={fontScale}
+              onChangeFontScale={setFontScale}
+              highContrast={highContrast}
+              onToggleHighContrast={() => setHighContrast((prev) => !prev)}
+              themePalette={themePalette}
+              onChangeThemePalette={setThemePalette}
             />
           )}
 
@@ -283,7 +294,11 @@ export default function App() {
           )}
         </main>
 
-        <Footer onNavigate={navigate} isAdmin={adminStatus} />
+        <Footer
+          onNavigate={navigate}
+          user={user}
+          isAdmin={adminStatus}
+        />
       </div>
     </ErrorBoundary>
   );

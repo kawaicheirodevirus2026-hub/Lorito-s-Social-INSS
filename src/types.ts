@@ -7,11 +7,19 @@ export type AppPage =
   | 'documentos'
   | 'negativa'
   | 'inspecao-url'
+  | 'parceiros'
   | 'painel'
   | 'admin'
   | 'privacidade';
 
-export type ThemePalette = 'classic' | 'candy' | 'tron';
+export type ThemePalette =
+  | 'classic'
+  | 'candy'
+  | 'tron'
+  | 'mint-sky'
+  | 'peach-lavender';
+
+export type FontScale = 'normal' | 'large' | 'xlarge';
 
 export type BenefitCategory =
   | 'bpc'

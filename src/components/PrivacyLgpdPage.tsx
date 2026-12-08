@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExternalLink, Globe, Lock, ShieldCheck } from 'lucide-react';
+import { ExternalLink, Globe, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { OFFICIAL_PORTALS } from '../data/benefitsCatalog';
 import type { AppPage } from '../types';
 
@@ -92,6 +92,22 @@ export const PrivacyLgpdPage: React.FC<PrivacyLgpdPageProps> = ({
               <Globe className="h-4 w-4" aria-hidden="true" />
               <span>Abrir Inspetor de URL Oficial Gov.br</span>
             </button>
+          </section>
+
+          <section className="border-t border-[var(--border-subtle)] pt-5">
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+              5. Canal de contato
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              Para dúvidas sobre o funcionamento da plataforma ou solicitações relacionadas à privacidade e LGPD, entre em contato pelo e-mail:{' '}
+              <a
+                href="mailto:mestre77.2057@gmail.com"
+                className="inline-flex items-center gap-1 font-bold text-[var(--accent-link)] hover:underline"
+              >
+                <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>mestre77.2057@gmail.com</span>
+              </a>
+            </p>
           </section>
         </div>
       </div>

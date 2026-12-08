@@ -15,6 +15,7 @@ import {
   Globe,
 } from 'lucide-react';
 import { BENEFITS_CATALOG, OFFICIAL_PORTALS } from '../data/benefitsCatalog';
+import { PartnersBoard } from './PartnersBoard';
 import type {
   AppPage,
   BenefitCategory,
@@ -76,18 +77,18 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const [openFaqId, setOpenFaqId] = useState<string | null>(faqs[0]?.id ?? null);
 
-  const publishedNotices = notices.filter((n) => n.published);
+  const extraNotices = notices.filter((n) => n.published).slice(1);
   const publishedFaqs = faqs.filter((f) => f.published);
 
   return (
     <div className="bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {publishedNotices.length > 0 && (
+      {extraNotices.length > 0 && (
         <div className="border-b border-[var(--accent-soft-border)] bg-[var(--accent-soft-bg)]">
-          <div className="mx-auto flex max-w-7xl items-start gap-3 px-4 py-3 text-sm text-[var(--accent-soft-text)] sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-7xl items-start gap-3 px-4 py-2.5 text-xs text-[var(--accent-soft-text)] sm:px-6 lg:px-8">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-link)]" aria-hidden="true" />
             <div>
-              <span className="font-semibold">{publishedNotices[0].title}: </span>
-              <span>{publishedNotices[0].body}</span>
+              <span className="font-semibold">{extraNotices[0].title}: </span>
+              <span>{extraNotices[0].body}</span>
             </div>
           </div>
         </div>
@@ -488,6 +489,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
       </section>
+
+      <PartnersBoard />
     </div>
   );
 };

@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { Lock, Menu, ShieldCheck, X } from 'lucide-react';
+import { AlertCircle, Lock, Menu, ShieldCheck, X } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import type { AppPage } from '../types';
+import type { AppPage, CmsNoticeItem } from '../types';
 
 interface HeaderProps {
   currentPage: AppPage;
   onNavigate: (page: AppPage) => void;
   user: User | null;
   isAdmin: boolean;
+  topNotice?: CmsNoticeItem;
 }
 
 const NAV_ITEMS: { page: AppPage; label: string }[] = [
@@ -23,6 +24,7 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigate,
   user,
   isAdmin,
+  topNotice,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -38,7 +40,7 @@ export const Header: React.FC<HeaderProps> = ({
       className="sticky top-0 z-40 border-b border-[var(--border-subtle)] backdrop-blur-sm"
       style={{ backgroundColor: 'var(--bg-header)' }}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:gap-6 lg:px-8">
         <button
           type="button"
           onClick={() => handleNav('home')}
@@ -47,9 +49,22 @@ export const Header: React.FC<HeaderProps> = ({
           Lorito&apos;s-Social-INSS
         </button>
 
+        {topNotice && (
+          <div className="hidden min-w-0 flex-1 items-start gap-1.5 rounded-lg border border-[var(--accent-soft-border)] bg-[var(--accent-soft-bg)] px-2.5 py-1.5 text-[11px] leading-snug text-[var(--accent-soft-text)] lg:flex">
+            <AlertCircle
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-link)]"
+              aria-hidden="true"
+            />
+            <p className="min-w-0">
+              <span className="font-semibold">{topNotice.title}: </span>
+              <span>{topNotice.body}</span>
+            </p>
+          </div>
+        )}
+
         <nav
           aria-label="Navegação principal"
-          className="hidden items-center gap-6 md:flex"
+          className="hidden shrink-0 items-center gap-5 md:flex"
         >
           {NAV_ITEMS.map((item) => {
             const active =
@@ -72,44 +87,33 @@ export const Header: React.FC<HeaderProps> = ({
           })}
         </nav>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleNav('admin')}
-            aria-label="Área Administrativa"
-            className={`hidden min-h-[40px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 md:inline-flex ${
-              currentPage === 'admin'
-                ? 'border-[var(--accent-link)] bg-[var(--accent-soft-bg)] text-[var(--accent-link)]'
-                : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]'
-            }`}
-          >
-            {isAdmin ? (
-              <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-secondary)]" aria-hidden="true" />
-            ) : (
-              <Lock className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-            )}
-            <span>Admin</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleNav('painel')}
-            className="tron-glow-accent hidden min-h-[40px] items-center justify-center rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-[var(--accent-primary-text)] transition-colors hover:bg-[var(--accent-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-link)] whitespace-nowrap shrink-0 md:inline-flex"
-          >
-            {user ? firstName : 'Meu Painel'}
-          </button>
-
+        <div className="flex items-center gap-2.5 shrink-0 md:hidden">
           <button
             type="button"
             aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)] md:hidden"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
+
+      {topNotice && (
+        <div className="border-t border-[var(--accent-soft-border)] bg-[var(--accent-soft-bg)] px-4 py-1.5 text-[11px] leading-snug text-[var(--accent-soft-text)] lg:hidden">
+          <div className="mx-auto flex max-w-7xl items-start gap-1.5">
+            <AlertCircle
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-link)]"
+              aria-hidden="true"
+            />
+            <p>
+              <span className="font-semibold">{topNotice.title}: </span>
+              <span>{topNotice.body}</span>
+            </p>
+          </div>
+        </div>
+      )}
 
       {mobileOpen && (
         <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-4 md:hidden">

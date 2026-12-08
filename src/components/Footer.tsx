@@ -1,14 +1,33 @@
 import React from 'react';
-import { ExternalLink } from 'lucide-react';
+import {
+  AlertTriangle,
+  ExternalLink,
+  Lock,
+  Mail,
+  ShieldCheck,
+  User as UserIcon,
+} from 'lucide-react';
+import type { User } from 'firebase/auth';
 import { OFFICIAL_PORTALS } from '../data/benefitsCatalog';
 import type { AppPage } from '../types';
 
 interface FooterProps {
   onNavigate: (page: AppPage) => void;
+  user: User | null;
   isAdmin: boolean;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate, isAdmin }) => {
+export const Footer: React.FC<FooterProps> = ({
+  onNavigate,
+  user,
+  isAdmin,
+}) => {
+  const userLabel = user?.displayName
+    ? user.displayName.split(' ')[0]
+    : user?.email
+    ? user.email.split('@')[0]
+    : 'Meu Painel';
+
   return (
     <footer
       className="border-t border-[var(--border-subtle)]"
@@ -34,6 +53,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, isAdmin }) => {
               style={{ color: 'var(--text-footer-muted)' }}
             >
               Aviso importante: Esta plataforma é independente, não pertence ao Governo Federal nem ao INSS e não realiza concessão de benefícios. A solicitação oficial e a decisão cabem exclusivamente aos órgãos públicos competentes.
+            </p>
+            <p className="mt-4 text-sm font-medium text-white">
+              Contato:{' '}
+              <a
+                href="mailto:mestre77.2057@gmail.com"
+                className="inline-flex items-center gap-1.5 underline hover:opacity-85"
+              >
+                <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>mestre77.2057@gmail.com</span>
+              </a>
             </p>
           </div>
 
@@ -73,13 +102,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, isAdmin }) => {
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('privacidade')} className="hover:underline">
-                  Privacidade e LGPD
+                <button type="button" onClick={() => onNavigate('parceiros')} className="hover:underline">
+                  Quadro Separado · Consignado
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('admin')} className="hover:underline">
-                  {isAdmin ? 'Painel Administrativo (Ativo)' : 'Painel Administrativo'}
+                <button type="button" onClick={() => onNavigate('privacidade')} className="hover:underline">
+                  Privacidade e LGPD
                 </button>
               </li>
             </ul>
@@ -108,11 +137,57 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, isAdmin }) => {
         </div>
 
         <div
-          className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/15 pt-6 text-xs sm:flex-row sm:items-center"
+          role="alert"
+          className="mt-10 flex flex-col items-start gap-3 rounded-2xl border-2 border-amber-400 bg-amber-400/15 px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3 sm:items-center">
+            <AlertTriangle
+              className="mt-0.5 h-7 w-7 shrink-0 text-amber-300 sm:mt-0"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="font-display text-base font-black uppercase tracking-wide text-amber-300 sm:text-lg">
+                ALERTA IMPORTANTE: NÃO CONFIE NO GOVERNO!
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-amber-100 sm:text-sm">
+                Confira sempre seus documentos, extratos do CNIS e decisões por conta própria — nunca aceite uma negativa sem verificar seus direitos.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div
+          className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-white/15 pt-6 text-xs sm:flex-row sm:items-center"
           style={{ color: 'var(--text-footer-muted)' }}
         >
-          <p>Lorito&apos;s-Social-INSS · Orientação gratuita ao cidadão · Adequado à LGPD</p>
-          <p>Nunca solicitamos senha do Gov.br ou dados bancários.</p>
+          <div className="space-y-1">
+            <p>Lorito&apos;s-Social-INSS · Orientação gratuita ao cidadão · Adequado à LGPD</p>
+            <p>Nunca solicitamos senha do Gov.br ou dados bancários.</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => onNavigate('admin')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap shrink-0"
+            >
+              {isAdmin ? (
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+              ) : (
+                <Lock className="h-3.5 w-3.5 text-white/80" aria-hidden="true" />
+              )}
+              <span>Admin</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('painel')}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-1.5 font-semibold text-[#0B2545] transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0"
+            >
+              <UserIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{userLabel}</span>
+            </button>
+          </div>
         </div>
       </div>
     </footer>
