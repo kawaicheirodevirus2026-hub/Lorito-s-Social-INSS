@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Lock, Menu, ShieldCheck, X } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { AppPage } from '../types';
 
@@ -72,7 +72,25 @@ export const Header: React.FC<HeaderProps> = ({
           })}
         </nav>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => handleNav('admin')}
+            aria-label="Área Administrativa"
+            className={`hidden min-h-[40px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 md:inline-flex ${
+              currentPage === 'admin'
+                ? 'border-[var(--accent-link)] bg-[var(--accent-soft-bg)] text-[var(--accent-link)]'
+                : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]'
+            }`}
+          >
+            {isAdmin ? (
+              <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-secondary)]" aria-hidden="true" />
+            ) : (
+              <Lock className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+            )}
+            <span>Admin</span>
+          </button>
+
           <button
             type="button"
             onClick={() => handleNav('painel')}
@@ -131,15 +149,18 @@ export const Header: React.FC<HeaderProps> = ({
             >
               {user ? `Meu Painel (${firstName})` : 'Meu Painel / Entrar'}
             </button>
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => handleNav('admin')}
-                className="mt-1 min-h-[44px] rounded-lg border border-[var(--border-subtle)] px-4 py-2 text-center text-sm font-semibold text-[var(--text-primary)]"
-              >
-                Painel Administrativo
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => handleNav('admin')}
+              className="mt-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-4 py-2 text-center text-sm font-semibold text-[var(--text-primary)]"
+            >
+              {isAdmin ? (
+                <ShieldCheck className="h-4 w-4 text-[var(--accent-secondary)]" aria-hidden="true" />
+              ) : (
+                <Lock className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+              )}
+              <span>Painel Administrativo</span>
+            </button>
           </div>
         </div>
       )}

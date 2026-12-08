@@ -4,6 +4,9 @@ import {
   BookOpen,
   HelpCircle,
   Loader2,
+  Lock,
+  LogIn,
+  LogOut,
   Megaphone,
   Plus,
   ShieldCheck,
@@ -17,6 +20,7 @@ import {
   db,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   handleFirestoreError,
   limit,
@@ -25,6 +29,9 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  signInWithGoogle,
+  signOutUser,
+  updateDoc,
 } from '../lib/firebase';
 import type {
   AnalyticsEventRecord,
@@ -75,6 +82,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     useState<CmsNoticeItem['severity']>('info');
 
   const [feedback, setFeedback] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
 
   const loadAdminData = useCallback(async () => {
     if (!user || !isAdmin) return;
@@ -124,16 +133,82 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     void loadAdminData();
   }, [loadAdminData]);
 
+  const handleAdminSignIn = async () => {
+    setAuthError('');
+    setSigningIn(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível autenticar agora. Tente novamente.',
+      );
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
   if (!user || !isAdmin) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center">
+      <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
         <div className="themed-card rounded-2xl border p-8">
-          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">
-            Acesso restrito à administração
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-soft-bg)] text-[var(--accent-link)]">
+            <Lock className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h1 className="mt-4 text-center font-display text-2xl font-bold text-[var(--text-primary)]">
+            Área Administrativa Protegida
           </h1>
-          <p className="mt-2 text-sm text-[var(--text-secondary)]">
-            Esta área é protegida e exclusiva para contas administrativas autorizadas com e-mail verificado.
+          <p className="mt-2 text-center text-sm leading-relaxed text-[var(--text-secondary)]">
+            Esta área é exclusiva para contas administrativas autorizadas com e-mail verificado, permitindo gerenciar conteúdos públicos (Benefícios, FAQs, Comunicados) e estatísticas agregadas da plataforma.
           </p>
+
+          {user && (
+            <div className="themed-surface-alt mt-5 rounded-xl border p-4 text-center text-xs text-[var(--text-secondary)]">
+              <p>
+                Conta conectada atualmente:{' '}
+                <strong className="text-[var(--text-primary)]">{user.email}</strong>
+              </p>
+              <p className="mt-1">
+                Esta conta não possui permissão de administrador. Entre com a conta administrativa autorizada.
+              </p>
+            </div>
+          )}
+
+          {authError && (
+            <p className="mt-4 text-center text-sm font-medium text-red-600">
+              {authError}
+            </p>
+          )}
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              disabled={signingIn}
+              onClick={() => void handleAdminSignIn()}
+              className="tron-glow-accent inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-6 py-2.5 text-sm font-bold text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+            >
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {signingIn
+                  ? 'Conectando...'
+                  : user
+                  ? 'Trocar para conta administrativa (Google)'
+                  : 'Entrar com Google (Administração)'}
+              </span>
+            </button>
+
+            {user && (
+              <button
+                type="button"
+                onClick={() => void signOutUser()}
+                className="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>Sair</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -153,17 +228,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const base = BENEFITS_CATALOG.find((b) => b.slug === selectedBenefitSlug);
     if (!base) return;
     const path = `cmsBenefits/${selectedBenefitSlug}`;
+    const docRef = doc(db, 'cmsBenefits', selectedBenefitSlug);
+    const payload = {
+      title: benefitTitle.trim().slice(0, 160),
+      summary: benefitSummary.trim().slice(0, 1500),
+      statusNote: benefitNote.trim().slice(0, 800),
+      officialUrl: base.officialLinks[0]?.url || 'https://www.gov.br/inss',
+      updatedBy: user.uid,
+      updatedAt: serverTimestamp(),
+    };
     try {
-      await setDoc(doc(db, 'cmsBenefits', selectedBenefitSlug), {
-        slug: selectedBenefitSlug,
-        title: benefitTitle.trim().slice(0, 160),
-        summary: benefitSummary.trim().slice(0, 1500),
-        statusNote: benefitNote.trim().slice(0, 800),
-        officialUrl: base.officialLinks[0]?.url || 'https://www.gov.br/inss',
-        updatedBy: user.uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      const existingSnap = await getDoc(docRef);
+      if (existingSnap.exists()) {
+        await updateDoc(docRef, payload);
+      } else {
+        await setDoc(docRef, {
+          slug: selectedBenefitSlug,
+          ...payload,
+          createdAt: serverTimestamp(),
+        });
+      }
       setFeedback('Orientação do benefício atualizada com sucesso.');
       await loadAdminData();
       onCmsUpdated();

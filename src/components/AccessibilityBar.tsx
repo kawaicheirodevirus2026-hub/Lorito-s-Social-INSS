@@ -116,16 +116,14 @@ export const AccessibilityBar: React.FC<AccessibilityBarProps> = ({
             <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-secondary)]" aria-hidden="true" />
             <span>Privacidade e LGPD</span>
           </button>
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => onNavigate('admin')}
-              className="inline-flex items-center gap-1 font-semibold text-[var(--accent-link)] hover:underline whitespace-nowrap shrink-0"
-            >
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Administração</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => onNavigate('admin')}
+            className="inline-flex items-center gap-1 font-semibold text-[var(--accent-link)] hover:underline whitespace-nowrap shrink-0"
+          >
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{isAdmin ? 'Administração (Ativa)' : 'Administração'}</span>
+          </button>
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   auth,
+  checkIsAdminRemote,
   collection,
   db,
   ensureUserProfile,
@@ -73,6 +74,7 @@ export default function App() {
   const [cmsFaqs, setCmsFaqs] = useState<CmsFaqItem[]>(DEFAULT_FAQS);
   const [cmsNotices, setCmsNotices] =
     useState<CmsNoticeItem[]>(DEFAULT_NOTICES);
+  const [adminStatus, setAdminStatus] = useState(false);
 
   const loadPublicCms = useCallback(async () => {
     try {
@@ -112,8 +114,12 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      setAdminStatus(isUserAdmin(currentUser));
       if (currentUser && currentUser.emailVerified) {
         void ensureUserProfile(currentUser).catch(() => {});
+        void checkIsAdminRemote(currentUser).then((verifiedAdmin) => {
+          setAdminStatus(verifiedAdmin);
+        });
       }
     });
     void loadPublicCms();
@@ -164,8 +170,6 @@ export default function App() {
     setResumedSession(session);
     navigate('assistente');
   };
-
-  const adminStatus = isUserAdmin(user);
 
   return (
     <ErrorBoundary>

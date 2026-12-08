@@ -13,6 +13,7 @@ import {
   getDoc,
   getDocFromServer,
   setDoc,
+  updateDoc,
   addDoc,
   collection,
   getDocs,
@@ -96,7 +97,18 @@ void testConnection();
 
 export function isUserAdmin(user: User | null): boolean {
   if (!user || !user.emailVerified) return false;
-  return user.email === ADMIN_EMAIL;
+  return (user.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase();
+}
+
+export async function checkIsAdminRemote(user: User | null): Promise<boolean> {
+  if (!user || !user.emailVerified) return false;
+  if (isUserAdmin(user)) return true;
+  try {
+    const snap = await getDoc(doc(db, 'admins', user.uid));
+    return snap.exists();
+  } catch {
+    return false;
+  }
 }
 
 export async function signInWithGoogle(): Promise<User> {
@@ -199,4 +211,4 @@ export async function deleteAllUserDataAndAccount(user: User): Promise<void> {
   }
 }
 
-export { addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, where };
+export { addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where };

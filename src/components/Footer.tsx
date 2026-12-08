@@ -77,13 +77,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, isAdmin }) => {
                   Privacidade e LGPD
                 </button>
               </li>
-              {isAdmin && (
-                <li>
-                  <button type="button" onClick={() => onNavigate('admin')} className="underline">
-                    Painel Administrativo
-                  </button>
-                </li>
-              )}
+              <li>
+                <button type="button" onClick={() => onNavigate('admin')} className="hover:underline">
+                  {isAdmin ? 'Painel Administrativo (Ativo)' : 'Painel Administrativo'}
+                </button>
+              </li>
             </ul>
           </div>
 
