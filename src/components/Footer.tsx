@@ -40,7 +40,7 @@ export const Footer: React.FC<FooterProps> = ({
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
             <p className="font-display text-xl font-bold text-white">
-              Lorito&apos;s-Social-INSS
+              Lorito&apos;s-Social-Inss
             </p>
             <p
               className="mt-2 text-sm leading-relaxed"
@@ -83,7 +83,7 @@ export const Footer: React.FC<FooterProps> = ({
               </li>
               <li>
                 <button type="button" onClick={() => onNavigate('assistente')} className="hover:underline">
-                  Lorito Assistente Social
+                  Lorito&apos;s Assistente Social
                 </button>
               </li>
               <li>
@@ -161,7 +161,7 @@ export const Footer: React.FC<FooterProps> = ({
           style={{ color: 'var(--text-footer-muted)' }}
         >
           <div className="space-y-1">
-            <p>Lorito&apos;s-Social-INSS · Orientação gratuita ao cidadão · Adequado à LGPD</p>
+            <p>Lorito&apos;s-Social-Inss · Orientação gratuita ao cidadão · Adequado à LGPD</p>
             <p>Nunca solicitamos senha do Gov.br ou dados bancários.</p>
           </div>
 

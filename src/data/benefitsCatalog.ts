@@ -535,9 +535,9 @@ export const DEFAULT_FAQS: CmsFaqItem[] = [
   {
     id: 'faq-1',
     category: 'Sobre a Plataforma',
-    question: 'A plataforma Lorito\'s-Social-INSS faz parte do Governo Federal ou do INSS?',
+    question: 'A plataforma Lorito\'s-Social-Inss faz parte do Governo Federal ou do INSS?',
     answer:
-      'Não. A Lorito\'s-Social-INSS é uma plataforma independente de orientação, acolhimento e cidadania. Ela não representa o INSS nem o Governo Federal e não garante concessão de benefícios. Todos os pedidos oficiais devem ser realizados diretamente pelo Meu INSS (gov.br/meuinss), telefone 135 ou CRAS.',
+      'Não. A Lorito\'s-Social-Inss é uma plataforma independente de orientação, acolhimento e cidadania. Ela não representa o INSS nem o Governo Federal e não garante concessão de benefícios. Todos os pedidos oficiais devem ser realizados diretamente pelo Meu INSS (gov.br/meuinss), telefone 135 ou CRAS.',
     published: true,
   },
   {

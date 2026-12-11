@@ -199,7 +199,7 @@ async function createApp() {
         contents: userPrompt,
         config: {
           tools: [{ urlContext: {} }],
-          systemInstruction: `Você é o Lorito Assistente Social realizando a inspeção de uma página oficial do Governo Federal Brasileiro (*.gov.br).
+          systemInstruction: `Você é o Lorito's Assistente Social realizando a inspeção de uma página oficial do Governo Federal Brasileiro (*.gov.br).
 Regras obrigatórias:
 1. Baseie sua explicação exclusivamente no conteúdo obtido da URL oficial inspecionada e em orientações públicas verificáveis.
 2. Escreva em português brasileiro acessível, organizado em tópicos claros.
@@ -277,7 +277,7 @@ Slugs permitidos para "slug": ${VALID_BENEFIT_SLUGS.join(', ')}.`;
         model: GEMINI_MODEL,
         contents: prompt,
         config: {
-          systemInstruction: `Você é o Lorito Assistente Social, orientador cidadão da plataforma independente Lorito's-Social-INSS.
+          systemInstruction: `Você é o Lorito's Assistente Social, orientador cidadão da plataforma independente Lorito's-Social-Inss.
 Regras obrigatórias:
 1. Responda sempre em português brasileiro claro, humano, acolhedor e sem jargão jurídico difícil.
 2. NUNCA afirme que a pessoa tem direito garantido ou aprovação certa. Use expressões como "possível benefício a investigar", "merece análise técnica", "indício inicial compatível".
@@ -393,7 +393,7 @@ Regras obrigatórias:
       }));
 
       const ai = getGeminiClient();
-      const systemInstruction = `Você é o Lorito Assistente Social, assistente virtual da plataforma independente Lorito's-Social-INSS.
+      const systemInstruction = `Você é o Lorito's Assistente Social, assistente virtual da plataforma independente Lorito's-Social-Inss.
 Diretrizes de atendimento:
 1. Converse sempre em português brasileiro acolhedor, simples, paciente e respeitoso.
 2. Faça perguntas progressivas (uma ou duas por vez, nunca interrogatório longo) quando faltar informação essencial (idade, contribuição ao INSS, situação de trabalho, deficiência/doença, CadÚnico ou negativa anterior).
@@ -455,7 +455,7 @@ ${context ? `\nContexto atual do cidadão na plataforma: ${context}` : ''}`;
         model: GEMINI_MODEL,
         contents: prompt,
         config: {
-          systemInstruction: `Você é o Lorito Assistente Social analisando um pedido negado ("Meu benefício foi negado") na plataforma independente Lorito's-Social-INSS.
+          systemInstruction: `Você é o Lorito's Assistente Social analisando um pedido negado ("Meu benefício foi negado") na plataforma independente Lorito's-Social-Inss.
 Regras:
 1. Explique o motivo do indeferimento em português simples e acolhedor.
 2. Indique quais documentos, vínculos no CNIS, laudos médicos ou atualizações do CadÚnico costumam faltar nesse tipo de negativa.
@@ -530,7 +530,7 @@ Regras:
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Lorito's-Social-INSS server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Lorito's-Social-Inss server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

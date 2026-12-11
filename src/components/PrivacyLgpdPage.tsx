@@ -21,7 +21,7 @@ export const PrivacyLgpdPage: React.FC<PrivacyLgpdPageProps> = ({
           Segurança, Privacidade e Independência
         </h1>
         <p className="mt-3 text-base leading-relaxed text-[var(--text-secondary)]">
-          A plataforma <strong>Lorito&apos;s-Social-INSS</strong> foi construída com foco no acolhimento ao cidadão e no respeito integral à Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).
+          A plataforma <strong>Lorito&apos;s-Social-Inss</strong> foi construída com foco no acolhimento ao cidadão e no respeito integral à Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).
         </p>
 
         <div className="mt-8 space-y-6">

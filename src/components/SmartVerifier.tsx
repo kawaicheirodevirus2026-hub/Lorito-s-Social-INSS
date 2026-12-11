@@ -237,7 +237,7 @@ export const SmartVerifier: React.FC<SmartVerifierProps> = ({
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-8">
         <p className="text-sm font-semibold text-[var(--accent-secondary)]">
-          Lorito Assistente Social · Análise inicial gratuita
+          Lorito&apos;s Assistente Social · Análise inicial gratuita
         </p>
         <h1 className="mt-1 font-display text-3xl font-extrabold text-[var(--text-primary)] sm:text-4xl">
           Verificador Inteligente de Benefícios
@@ -276,7 +276,7 @@ export const SmartVerifier: React.FC<SmartVerifierProps> = ({
         <div className="themed-card rounded-2xl border p-6 sm:p-8">
           <div className="mb-6 rounded-xl border border-[var(--accent-soft-border)] bg-[var(--accent-soft-bg)] p-4 text-base leading-relaxed text-[var(--accent-soft-text)]">
             <p className="font-display font-bold text-[var(--accent-link)]">
-              Lorito Assistente Social
+              Lorito&apos;s Assistente Social
             </p>
             <p className="mt-1">
               Olá! Vou ajudar você a entender quais benefícios sociais ou previdenciários podem se encaixar na sua situação.
@@ -583,7 +583,7 @@ export const SmartVerifier: React.FC<SmartVerifierProps> = ({
           <div className="themed-card rounded-2xl border p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm font-bold text-[var(--accent-secondary)]">
-                Orientação preliminar gerada pelo Lorito Assistente Social
+                Orientação preliminar gerada pelo Lorito&apos;s Assistente Social
               </p>
               <button
                 type="button"

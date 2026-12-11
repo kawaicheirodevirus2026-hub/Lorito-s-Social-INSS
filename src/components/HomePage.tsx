@@ -192,7 +192,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="themed-card flex flex-col justify-between rounded-2xl border p-8 lg:col-span-7">
             <div>
               <p className="text-sm font-semibold text-[var(--accent-link)]">
-                Lorito Assistente Social
+                Lorito&apos;s Assistente Social
               </p>
               <h2 className="mt-2 font-display text-2xl font-bold text-[var(--text-primary)] sm:text-3xl text-balance">
                 Conversa simples, perguntas progressivas e orientação prática
@@ -243,7 +243,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 onClick={() => onNavigate('assistente')}
                 className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[var(--accent-secondary)] px-5 py-2.5 text-sm font-bold text-[var(--accent-secondary-text)] transition-colors hover:bg-[var(--accent-secondary-hover)]"
               >
-                <span>Iniciar conversa com o Lorito</span>
+                <span>Iniciar conversa com o Lorito&apos;s</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
               <button

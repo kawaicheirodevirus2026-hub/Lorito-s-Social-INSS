@@ -39,7 +39,7 @@ const STARTER_PROMPTS = [
 
 const INITIAL_GREETING: ChatMessage = {
   role: 'model',
-  text: 'Olá! Eu sou o Lorito Assistente Social. Estou aqui para conversar com você em linguagem simples, responder dúvidas sobre benefícios do INSS e BPC/LOAS, ajudar na organização de documentos e explicar próximos passos nos canais oficiais.\n\nPara começarmos, conte com suas palavras o que você está buscando hoje — e lembre-se: nunca informe seu CPF, senha do Gov.br ou dados bancários aqui.',
+  text: 'Olá! Eu sou o Lorito\'s Assistente Social. Estou aqui para conversar com você em linguagem simples, responder dúvidas sobre benefícios do INSS e BPC/LOAS, ajudar na organização de documentos e explicar próximos passos nos canais oficiais.\n\nPara começarmos, conte com suas palavras o que você está buscando hoje — e lembre-se: nunca informe seu CPF, senha do Gov.br ou dados bancários aqui.',
 };
 
 export const AssistantChat: React.FC<AssistantChatProps> = ({
@@ -146,7 +146,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
       }
 
       const sessionId = activeSessionId || makeSafeId('chat');
-      const firstUserMsg = messages.find((m) => m.role === 'user')?.text || 'Atendimento Lorito';
+      const firstUserMsg = messages.find((m) => m.role === 'user')?.text || "Atendimento Lorito's";
       const lastMsg = messages[messages.length - 1]?.text || '';
       const trimmedMessages = messages.slice(-40).map((m) => ({
         role: m.role,
@@ -203,7 +203,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
             Orientação individual em linguagem simples
           </p>
           <h1 className="mt-1 font-display text-3xl font-extrabold text-[var(--text-primary)]">
-            Lorito Assistente Social
+            Lorito&apos;s Assistente Social
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Diferencia fatos confirmados de possibilidades a verificar no Meu INSS (135) ou CRAS.
@@ -272,7 +272,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
               >
                 {msg.role === 'model' && (
                   <p className="mb-1 font-display text-xs font-bold text-[var(--accent-secondary)]">
-                    Lorito Assistente Social
+                    Lorito&apos;s Assistente Social
                   </p>
                 )}
                 {msg.text}
@@ -284,7 +284,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
             <div className="flex justify-start">
               <div className="themed-surface-alt inline-flex items-center gap-2 rounded-2xl border px-4 py-3 text-sm text-[var(--text-secondary)]">
                 <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-link)]" aria-hidden="true" />
-                <span>Lorito está organizando sua resposta...</span>
+                <span>Lorito&apos;s está organizando sua resposta...</span>
               </div>
             </div>
           )}
@@ -318,7 +318,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
           className="flex items-end gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
         >
           <label htmlFor="chat-input" className="sr-only">
-            Escreva sua dúvida para o Lorito Assistente Social
+            Escreva sua dúvida para o Lorito&apos;s Assistente Social
           </label>
           <textarea
             id="chat-input"

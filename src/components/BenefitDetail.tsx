@@ -99,7 +99,7 @@ export const BenefitDetail: React.FC<BenefitDetailProps> = ({
             className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]"
           >
             <MessageSquareHeart className="h-4 w-4 text-[var(--accent-secondary)]" aria-hidden="true" />
-            <span>Perguntar ao Lorito Assistente</span>
+            <span>Perguntar ao Lorito&apos;s Assistente</span>
           </button>
         </div>
       </div>

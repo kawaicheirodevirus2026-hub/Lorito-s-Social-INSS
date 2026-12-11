@@ -350,7 +350,7 @@ export const DenialAnalyzer: React.FC<DenialAnalyzerProps> = ({
                 }
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]"
               >
-                <span>Conversar com o Lorito sobre este recurso</span>
+                <span>Conversar com o Lorito&apos;s sobre este recurso</span>
               </button>
             </div>
 

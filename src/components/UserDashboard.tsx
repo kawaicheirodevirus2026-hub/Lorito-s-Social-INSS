@@ -583,7 +583,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                 >
                   <div>
                     <p className="text-xs font-semibold text-[var(--accent-secondary)]">
-                      Conversa com Lorito Assistente
+                      Conversa com Lorito&apos;s Assistente
                     </p>
                     <p className="mt-1 font-display text-sm font-bold text-[var(--text-primary)]">
                       {chat.title}
@@ -676,7 +676,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
               <div>
                 <p className="font-bold">Confirmar exclusão definitiva?</p>
                 <p className="mt-1">
-                  Esta ação remove todas as informações salvas no Lorito&apos;s-Social-INSS e não pode ser desfeita.
+                  Esta ação remove todas as informações salvas no Lorito&apos;s-Social-Inss e não pode ser desfeita.
                 </p>
                 <div className="mt-3 flex gap-3">
                   <button
