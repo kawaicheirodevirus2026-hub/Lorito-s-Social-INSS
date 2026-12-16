@@ -3,7 +3,7 @@ services:
     name: loritos-social-inss
     runtime: node
     plan: free
-    buildCommand: bun install --frozen-lockfile && bun run build
+    buildCommand: bun install --no-frozen-lockfile && bun run build
     startCommand: bun run start
     healthCheckPath: /api/health
     envVars:
