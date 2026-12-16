@@ -4,7 +4,7 @@ import type { Request, Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -194,30 +194,41 @@ async function createApp() {
         ? `Inspecione o conteúdo oficial da página ${check.normalized} e responda em português brasileiro claro à seguinte dúvida do cidadão: ${question}`
         : `Inspecione o conteúdo oficial da página ${check.normalized} e apresente um resumo claro em português brasileiro simples sobre o serviço, quem pode solicitar, documentos citados e próximos passos oficiais.`;
 
-      const response = await ai.models.generateContent({
+      const interaction = await ai.interactions.create({
         model: GEMINI_MODEL,
-        contents: userPrompt,
-        config: {
-          tools: [{ urlContext: {} }],
-          systemInstruction: `Você é o Lorito's Assistente Social realizando a inspeção de uma página oficial do Governo Federal Brasileiro (*.gov.br).
+        input: userPrompt,
+        tools: [{ type: 'url_context' }],
+        system_instruction: `Você é o Lorito's Assistente Social realizando a inspeção de uma página oficial do Governo Federal Brasileiro (*.gov.br).
 Regras obrigatórias:
 1. Baseie sua explicação exclusivamente no conteúdo obtido da URL oficial inspecionada e em orientações públicas verificáveis.
 2. Escreva em português brasileiro acessível, organizado em tópicos claros.
 3. Nunca peça CPF, senha Gov.br ou dados bancários e nunca garanta concessão de benefício.
 4. Caso a página não traga algum detalhe pedido pelo usuário, diga claramente que essa informação precisa ser verificada diretamente no Meu INSS (gov.br/meuinss) ou pelo telefone 135.`,
-        },
+        generation_config: { thinking_level: 'low' },
+        store: false,
       });
 
-      const metadata = response.candidates?.[0]?.urlContextMetadata as
-        | { urlMetadata?: Array<{ retrievedUrl?: string; urlRetrievalStatus?: string }> }
-        | undefined;
+      const retrievalStatus: Array<{ retrievedUrl?: string; urlRetrievalStatus?: string }> = [];
+      for (const step of interaction.steps ?? []) {
+        if (step.type === 'url_context_result' && Array.isArray(step.result)) {
+          for (const item of step.result) {
+            if (item && typeof item === 'object') {
+              const record = item as { url?: string; status?: string };
+              retrievalStatus.push({
+                retrievedUrl: record.url,
+                urlRetrievalStatus: record.status,
+              });
+            }
+          }
+        }
+      }
 
       res.json({
         inspectedUrl: check.normalized,
         summary:
-          response.text ||
+          interaction.output_text ||
           'Não foi possível extrair conteúdo detalhado desta página agora. Tente abrir o link diretamente no portal oficial.',
-        retrievalStatus: metadata?.urlMetadata ?? [],
+        retrievalStatus,
       });
     } catch (error) {
       handleGeminiError(res, error);
@@ -273,11 +284,10 @@ Regras obrigatórias:
 
 Slugs permitidos para "slug": ${VALID_BENEFIT_SLUGS.join(', ')}.`;
 
-      const response = await ai.models.generateContent({
+      const interaction = await ai.interactions.create({
         model: GEMINI_MODEL,
-        contents: prompt,
-        config: {
-          systemInstruction: `Você é o Lorito's Assistente Social, orientador cidadão da plataforma independente Lorito's-Social-Inss.
+        input: prompt,
+        system_instruction: `Você é o Lorito's Assistente Social, orientador cidadão da plataforma independente Lorito's-Social-Inss.
 Regras obrigatórias:
 1. Responda sempre em português brasileiro claro, humano, acolhedor e sem jargão jurídico difícil.
 2. NUNCA afirme que a pessoa tem direito garantido ou aprovação certa. Use expressões como "possível benefício a investigar", "merece análise técnica", "indício inicial compatível".
@@ -285,33 +295,37 @@ Regras obrigatórias:
 4. Não invente leis, artigos específicos incertos ou promessas.
 5. Utilize apenas canais oficiais do Brasil: Meu INSS (https://www.gov.br/meuinss), Central 135, Portal INSS (https://www.gov.br/inss), MDS/CadÚnico (https://www.gov.br/mds), Serviços Gov.br (https://www.gov.br/pt-br/servicos), CRAS municipal ou Defensoria Pública da União (DPU).
 6. Retorne entre 1 e 4 possíveis benefícios relevantes usando somente os slugs permitidos.`,
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
+        generation_config: { thinking_level: 'low' },
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
             properties: {
               resumoAcolhedor: {
-                type: Type.STRING,
+                type: 'string',
                 description:
                   'Síntese acolhedora e objetiva da situação informada, diferenciando dados confirmados de pontos a verificar.',
               },
               advertenciaIndependencia: {
-                type: Type.STRING,
+                type: 'string',
                 description:
                   'Aviso claro de que a análise é informativa, independente e não garante concessão pelo INSS.',
               },
               possiveisBeneficios: {
-                type: Type.ARRAY,
+                type: 'array',
                 items: {
-                  type: Type.OBJECT,
+                  type: 'object',
                   properties: {
-                    slug: { type: Type.STRING },
-                    nome: { type: Type.STRING },
-                    nivelCompatibilidade: { type: Type.STRING },
-                    justificativaSimples: { type: Type.STRING },
-                    oQueVerificar: { type: Type.STRING },
+                    slug: { type: 'string' },
+                    nome: { type: 'string' },
+                    nivelCompatibilidade: { type: 'string' },
+                    justificativaSimples: { type: 'string' },
+                    oQueVerificar: { type: 'string' },
                     proximosPassos: {
-                      type: Type.ARRAY,
-                      items: { type: Type.STRING },
+                      type: 'array',
+                      items: { type: 'string' },
                     },
                   },
                   required: [
@@ -325,11 +339,11 @@ Regras obrigatórias:
                 },
               },
               documentosPrioritarios: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
+                type: 'array',
+                items: { type: 'string' },
               },
               orientacaoPericiaOuCadUnico: {
-                type: Type.STRING,
+                type: 'string',
               },
             },
             required: [
@@ -343,7 +357,7 @@ Regras obrigatórias:
         },
       });
 
-      const rawText = (response.text ?? '{}').trim();
+      const rawText = (interaction.output_text ?? '{}').trim();
       const parsed = JSON.parse(rawText);
       res.json(parsed);
     } catch (error) {
@@ -387,11 +401,6 @@ Regras obrigatórias:
         return;
       }
 
-      const history = sanitized.slice(0, -1).map((m) => ({
-        role: m.role,
-        parts: [{ text: m.text }],
-      }));
-
       const ai = getGeminiClient();
       const systemInstruction = `Você é o Lorito's Assistente Social, assistente virtual da plataforma independente Lorito's-Social-Inss.
 Diretrizes de atendimento:
@@ -405,18 +414,29 @@ Diretrizes de atendimento:
 8. NUNCA peça CPF, senha Gov.br, dados bancários ou promova promessas de aprovação. NUNCA invente leis ou prazos falsos.
 ${context ? `\nContexto atual do cidadão na plataforma: ${context}` : ''}`;
 
-      const chat = ai.chats.create({
+      const inputTurns = sanitized.map((m) =>
+        m.role === 'model'
+          ? {
+              type: 'model_output' as const,
+              content: [{ type: 'text' as const, text: m.text }],
+            }
+          : {
+              type: 'user_input' as const,
+              content: [{ type: 'text' as const, text: m.text }],
+            },
+      );
+
+      const interaction = await ai.interactions.create({
         model: GEMINI_MODEL,
-        history,
-        config: {
-          systemInstruction,
-        },
+        input: inputTurns,
+        system_instruction: systemInstruction,
+        generation_config: { thinking_level: 'low' },
+        store: false,
       });
 
-      const response = await chat.sendMessage({ message: lastMessage.text });
       res.json({
         reply:
-          response.text ??
+          interaction.output_text ??
           'Desculpe, não consegui gerar uma resposta agora. Tente reformular sua pergunta.',
       });
     } catch (error) {
@@ -451,11 +471,10 @@ ${context ? `\nContexto atual do cidadão na plataforma: ${context}` : ''}`;
 - Possui a carta de indeferimento em mãos: ${hasDenialLetter ? 'Sim' : 'Não'}
 - Detalhes adicionais: ${additionalContext || 'Nenhum'}`;
 
-      const response = await ai.models.generateContent({
+      const interaction = await ai.interactions.create({
         model: GEMINI_MODEL,
-        contents: prompt,
-        config: {
-          systemInstruction: `Você é o Lorito's Assistente Social analisando um pedido negado ("Meu benefício foi negado") na plataforma independente Lorito's-Social-Inss.
+        input: prompt,
+        system_instruction: `Você é o Lorito's Assistente Social analisando um pedido negado ("Meu benefício foi negado") na plataforma independente Lorito's-Social-Inss.
 Regras:
 1. Explique o motivo do indeferimento em português simples e acolhedor.
 2. Indique quais documentos, vínculos no CNIS, laudos médicos ou atualizações do CadÚnico costumam faltar nesse tipo de negativa.
@@ -464,31 +483,35 @@ Regras:
    - Avaliar se cabe Recurso Administrativo junto ao CRPS (via Meu INSS) ou novo requerimento com documentação reforçada (explicando de forma geral a diferença entre recorrer de decisão antiga vs. protocolar novo pedido com novos laudos);
    - Procurar orientação gratuita na Defensoria Pública da União (DPU), no CRAS (se for BPC/LOAS) ou advogado previdenciário especializado caso haja dúvida jurídica complexa.
 4. Nunca elabore dados falsos nem garanta reversão.`,
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
+        generation_config: { thinking_level: 'low' },
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
             properties: {
-              explicacaoMotivo: { type: Type.STRING },
+              explicacaoMotivo: { type: 'string' },
               oQuePodeEstarFaltando: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
+                type: 'array',
+                items: { type: 'string' },
               },
               caminhosOficiais: {
-                type: Type.ARRAY,
+                type: 'array',
                 items: {
-                  type: Type.OBJECT,
+                  type: 'object',
                   properties: {
-                    titulo: { type: Type.STRING },
-                    descricao: { type: Type.STRING },
+                    titulo: { type: 'string' },
+                    descricao: { type: 'string' },
                   },
                   required: ['titulo', 'descricao'],
                 },
               },
               documentosParaSeparar: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
+                type: 'array',
+                items: { type: 'string' },
               },
-              avisoTransparencia: { type: Type.STRING },
+              avisoTransparencia: { type: 'string' },
             },
             required: [
               'explicacaoMotivo',
@@ -501,7 +524,7 @@ Regras:
         },
       });
 
-      const rawText = (response.text ?? '{}').trim();
+      const rawText = (interaction.output_text ?? '{}').trim();
       const parsed = JSON.parse(rawText);
       res.json(parsed);
     } catch (error) {
