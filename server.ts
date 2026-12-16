@@ -46,8 +46,30 @@ function getGeminiClient(): GoogleGenAI {
 }
 
 function handleGeminiError(res: Response, error: unknown): void {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error('Gemini API route error:', message);
+  const errObj = (error && typeof error === 'object' ? error : {}) as {
+    message?: unknown;
+    body?: unknown;
+    statusCode?: unknown;
+  };
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof errObj.message === 'string'
+        ? errObj.message
+        : String(error);
+  const bodyStr =
+    typeof errObj.body === 'string'
+      ? errObj.body
+      : errObj.body !== undefined
+        ? JSON.stringify(errObj.body)
+        : '';
+  const combined = `${message} ${bodyStr}`;
+
+  console.error(
+    'Gemini API route error:',
+    message,
+    bodyStr ? `| body: ${bodyStr.slice(0, 600)}` : '',
+  );
 
   if (message === 'GEMINI_API_KEY_MISSING') {
     res.status(500).json({
@@ -58,18 +80,24 @@ function handleGeminiError(res: Response, error: unknown): void {
   }
 
   if (
-    message.includes('PERMISSION_DENIED') ||
-    message.includes('API_KEY_INVALID') ||
+    combined.includes('PERMISSION_DENIED') ||
+    combined.includes('API_KEY_INVALID') ||
+    combined.includes('API key not valid') ||
+    errObj.statusCode === 403 ||
     message.includes('403')
   ) {
     res.status(403).json({
       error:
-        'Não foi possível validar a chave da API Gemini. Verifique Settings > Secrets ou as variáveis do Render.',
+        'Não foi possível validar a chave da API Gemini no servidor. Verifique se GEMINI_API_KEY foi copiada corretamente (sem aspas ou restrição de domínio/HTTP referrer) nas variáveis do Render.',
     });
     return;
   }
 
-  if (message.includes('RESOURCE_EXHAUSTED') || message.includes('429')) {
+  if (
+    combined.includes('RESOURCE_EXHAUSTED') ||
+    errObj.statusCode === 429 ||
+    message.includes('429')
+  ) {
     res.status(429).json({
       error:
         'Limite temporário de solicitações atingido. Aguarde alguns instantes e tente novamente.',
