@@ -99,9 +99,21 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
           <div className="grid items-stretch gap-10 lg:grid-cols-12">
             <div className="flex flex-col justify-center lg:col-span-7">
-              <p className="text-sm font-semibold text-[var(--accent-secondary)]">
-                Orientação, acolhimento e cidadania
-              </p>
+              <div className="flex items-center gap-3">
+                <img
+                  src="/assets/aistudio/Emblema_Lorito_s_Social_INSS_cd507ad9.png"
+                  alt="Emblema oficial Lorito's-Social-Inss"
+                  className="h-14 w-14 shrink-0 rounded-full object-contain sm:h-16 sm:w-16"
+                />
+                <div>
+                  <p className="font-display text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
+                    Lorito&apos;s-Social-Inss
+                  </p>
+                  <p className="text-sm font-semibold text-[var(--accent-secondary)]">
+                    Orientação, acolhimento e cidadania
+                  </p>
+                </div>
+              </div>
               <h1
                 className="mt-3 font-display font-extrabold tracking-tight text-[var(--text-primary)] text-balance"
                 style={{ fontSize: 'clamp(2.25rem, 4vw, 3.5rem)', lineHeight: 1.12 }}

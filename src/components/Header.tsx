@@ -44,9 +44,14 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="font-display text-lg font-extrabold tracking-tight text-[var(--text-primary)] transition-colors hover:text-[var(--accent-link)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-link)] whitespace-nowrap shrink-0"
+          className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap font-display text-lg font-extrabold tracking-tight text-[var(--text-primary)] transition-colors hover:text-[var(--accent-link)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-link)]"
         >
-          Lorito&apos;s-Social-Inss
+          <img
+            src="/assets/aistudio/Emblema_Lorito_s_Social_INSS_cd507ad9.png"
+            alt="Logo oficial Lorito's-Social-Inss"
+            className="h-10 w-10 shrink-0 rounded-full object-contain"
+          />
+          <span>Lorito&apos;s-Social-Inss</span>
         </button>
 
         {topNotice && (

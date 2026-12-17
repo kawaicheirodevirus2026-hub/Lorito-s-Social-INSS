@@ -39,9 +39,24 @@ export const Footer: React.FC<FooterProps> = ({
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
-            <p className="font-display text-xl font-bold text-white">
-              Lorito&apos;s-Social-Inss
-            </p>
+            <div className="flex items-center gap-3">
+              <img
+                src="/assets/aistudio/Emblema_Lorito_s_Social_INSS_cd507ad9.png"
+                alt="Logo oficial Lorito's-Social-Inss"
+                className="h-14 w-14 shrink-0 rounded-full bg-white/95 object-contain p-0.5 shadow-sm"
+              />
+              <div>
+                <p className="font-display text-xl font-bold text-white">
+                  Lorito&apos;s-Social-Inss
+                </p>
+                <p
+                  className="text-xs font-medium"
+                  style={{ color: 'var(--text-footer-muted)' }}
+                >
+                  Seu direito, nossa prioridade!
+                </p>
+              </div>
+            </div>
             <p
               className="mt-2 text-sm leading-relaxed"
               style={{ color: 'var(--text-footer-muted)' }}
