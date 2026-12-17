@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://loritosdigital.online/sitemap.xml
+Sitemap: https://lorito-s-social-inss.onrender.com/sitemap.xml

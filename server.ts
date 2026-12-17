@@ -560,6 +560,37 @@ Regras:
     }
   });
 
+  const resolveSiteOrigin = (req: Request): string => {
+    const envUrl = cleanStr(process.env.APP_URL, 300).replace(/\/+$/, '');
+    const rawHost = cleanStr(
+      req.get('x-forwarded-host') || req.get('host'),
+      200,
+    );
+    const protoHeader = cleanStr(req.get('x-forwarded-proto'), 20).toLowerCase();
+    const proto = protoHeader === 'https' || process.env.RENDER ? 'https' : req.protocol;
+    if (rawHost && /^[a-z0-9.-]+(:\d+)?$/i.test(rawHost)) {
+      return `${proto}://${rawHost}`;
+    }
+    if (envUrl.startsWith('https://') || envUrl.startsWith('http://')) {
+      return envUrl;
+    }
+    return 'https://lorito-s-social-inss.onrender.com';
+  };
+
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    const origin = resolveSiteOrigin(req);
+    res
+      .type('text/plain')
+      .send(`User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
+  });
+
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const origin = resolveSiteOrigin(req);
+    res.type('application/xml').send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${origin}/</loc>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>\n</urlset>\n`,
+    );
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
