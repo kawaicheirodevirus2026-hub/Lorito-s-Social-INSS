@@ -50,6 +50,9 @@ interface AdminPanelProps {
   user: User | null;
   isAdmin: boolean;
   onCmsUpdated: () => void;
+  siteName: string;
+  siteTagline: string;
+  onSiteIdentityChange: (nextName: string, nextTagline: string) => void;
   fontScale: FontScale;
   onChangeFontScale: (scale: FontScale) => void;
   highContrast: boolean;
@@ -72,6 +75,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   user,
   isAdmin,
   onCmsUpdated,
+  siteName,
+  siteTagline,
+  onSiteIdentityChange,
   fontScale,
   onChangeFontScale,
   highContrast,
@@ -106,9 +112,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [noticeSeverity, setNoticeSeverity] =
     useState<CmsNoticeItem['severity']>('info');
 
+  const [siteNameDraft, setSiteNameDraft] = useState(siteName);
+  const [siteTaglineDraft, setSiteTaglineDraft] = useState(siteTagline);
+  const [savingSiteIdentity, setSavingSiteIdentity] = useState(false);
+
   const [feedback, setFeedback] = useState('');
   const [authError, setAuthError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
+
+  useEffect(() => {
+    setSiteNameDraft(siteName);
+  }, [siteName]);
+
+  useEffect(() => {
+    setSiteTaglineDraft(siteTagline);
+  }, [siteTagline]);
 
   const loadAdminData = useCallback(async () => {
     if (!user || !isAdmin) return;
@@ -141,10 +159,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         })),
       );
       setNotices(
-        notSnap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<CmsNoticeItem, 'id'>),
-        })),
+        notSnap.docs
+          .filter((d) => d.id !== 'site_identity')
+          .map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<CmsNoticeItem, 'id'>),
+          })),
       );
       setUsersList(usrSnap.docs.map((d) => d.data() as UserProfileRecord));
     } catch (err) {
@@ -416,6 +436,47 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   };
 
+  const handleSaveSiteIdentity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = siteNameDraft.trim().slice(0, 180);
+    const cleanTagline =
+      siteTaglineDraft.trim().slice(0, 300) ||
+      'Orientação, acolhimento e cidadania';
+    if (!cleanName) return;
+
+    setSavingSiteIdentity(true);
+    setFeedback('');
+    const docRef = doc(db, 'cmsNotices', 'site_identity');
+    try {
+      const existingSnap = await getDoc(docRef);
+      if (existingSnap.exists()) {
+        await updateDoc(docRef, {
+          title: cleanName,
+          body: cleanTagline,
+          severity: 'info',
+          published: false,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(docRef, {
+          title: cleanName,
+          body: cleanTagline,
+          severity: 'info',
+          published: false,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      onSiteIdentityChange(cleanName, cleanTagline);
+      setFeedback('Nome e subtítulo do site atualizados com sucesso.');
+      onCmsUpdated();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'cmsNotices/site_identity');
+    } finally {
+      setSavingSiteIdentity(false);
+    }
+  };
+
   const handleToggleUserStatus = async (target: UserProfileRecord) => {
     const nextStatus =
       target.accountStatus === 'active' ? 'restricted' : 'active';
@@ -456,6 +517,56 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
 
         {appearanceControls}
+
+        <form
+          onSubmit={(e) => void handleSaveSiteIdentity(e)}
+          className="themed-surface-alt mt-4 grid gap-3 rounded-xl border p-4 sm:grid-cols-12 sm:items-end"
+        >
+          <div className="sm:col-span-5">
+            <label
+              htmlFor="admin-site-name"
+              className="block text-xs font-bold text-[var(--text-primary)]"
+            >
+              Nome do site (exibido no topo, rodapé e aba)
+            </label>
+            <input
+              id="admin-site-name"
+              type="text"
+              required
+              maxLength={180}
+              value={siteNameDraft}
+              onChange={(e) => setSiteNameDraft(e.target.value)}
+              placeholder="Ex.: Loritos Benefício Negado"
+              className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--text-primary)]"
+            />
+          </div>
+          <div className="sm:col-span-5">
+            <label
+              htmlFor="admin-site-tagline"
+              className="block text-xs font-bold text-[var(--text-primary)]"
+            >
+              Subtítulo / Slogan do site
+            </label>
+            <input
+              id="admin-site-tagline"
+              type="text"
+              maxLength={300}
+              value={siteTaglineDraft}
+              onChange={(e) => setSiteTaglineDraft(e.target.value)}
+              placeholder="Orientação, acolhimento e cidadania"
+              className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)]"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <button
+              type="submit"
+              disabled={savingSiteIdentity}
+              className="tron-glow-accent w-full rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-sm font-bold text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+            >
+              {savingSiteIdentity ? 'Salvando...' : 'Salvar nome'}
+            </button>
+          </div>
+        </form>
 
         <div className="themed-surface-alt mt-6 flex flex-wrap gap-1.5 rounded-xl border p-1.5">
           {[

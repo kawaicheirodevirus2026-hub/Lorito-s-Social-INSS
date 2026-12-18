@@ -9,6 +9,7 @@ interface HeaderProps {
   user: User | null;
   isAdmin: boolean;
   topNotice?: CmsNoticeItem;
+  siteName?: string;
 }
 
 const NAV_ITEMS: { page: AppPage; label: string }[] = [
@@ -25,6 +26,7 @@ export const Header: React.FC<HeaderProps> = ({
   user,
   isAdmin,
   topNotice,
+  siteName = 'Loritos Benefício Negado',
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -48,10 +50,10 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <img
             src="/assets/aistudio/Emblema_Lorito_s_Social_INSS_cd507ad9.png"
-            alt="Logo oficial Lorito's-Social-Inss"
+            alt={`Logo oficial ${siteName}`}
             className="h-10 w-10 shrink-0 rounded-full object-contain"
           />
-          <span>Lorito&apos;s-Social-Inss</span>
+          <span>{siteName}</span>
         </button>
 
         {topNotice && (

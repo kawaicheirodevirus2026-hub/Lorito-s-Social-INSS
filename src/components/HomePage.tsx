@@ -29,6 +29,8 @@ interface HomePageProps {
   onOpenBenefit: (slug: string) => void;
   faqs: CmsFaqItem[];
   notices: CmsNoticeItem[];
+  siteName?: string;
+  siteTagline?: string;
 }
 
 const CATEGORY_CARDS: {
@@ -74,6 +76,8 @@ export const HomePage: React.FC<HomePageProps> = ({
   onOpenBenefit,
   faqs,
   notices,
+  siteName = 'Loritos Benefício Negado',
+  siteTagline = 'Orientação, acolhimento e cidadania',
 }) => {
   const [openFaqId, setOpenFaqId] = useState<string | null>(faqs[0]?.id ?? null);
 
@@ -102,15 +106,15 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div className="flex items-center gap-3">
                 <img
                   src="/assets/aistudio/Emblema_Lorito_s_Social_INSS_cd507ad9.png"
-                  alt="Emblema oficial Lorito's-Social-Inss"
+                  alt={`Emblema oficial ${siteName}`}
                   className="h-14 w-14 shrink-0 rounded-full object-contain sm:h-16 sm:w-16"
                 />
                 <div>
                   <p className="font-display text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
-                    Lorito&apos;s-Social-Inss
+                    {siteName}
                   </p>
                   <p className="text-sm font-semibold text-[var(--accent-secondary)]">
-                    Orientação, acolhimento e cidadania
+                    {siteTagline}
                   </p>
                 </div>
               </div>

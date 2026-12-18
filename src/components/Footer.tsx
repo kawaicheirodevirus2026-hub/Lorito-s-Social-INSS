@@ -15,12 +15,14 @@ interface FooterProps {
   onNavigate: (page: AppPage) => void;
   user: User | null;
   isAdmin: boolean;
+  siteName?: string;
 }
 
 export const Footer: React.FC<FooterProps> = ({
   onNavigate,
   user,
   isAdmin,
+  siteName = 'Loritos Benefício Negado',
 }) => {
   const userLabel = user?.displayName
     ? user.displayName.split(' ')[0]
@@ -42,12 +44,12 @@ export const Footer: React.FC<FooterProps> = ({
             <div className="flex items-center gap-3">
               <img
                 src="/assets/aistudio/Emblema_Lorito_s_Social_INSS_cd507ad9.png"
-                alt="Logo oficial Lorito's-Social-Inss"
+                alt={`Logo oficial ${siteName}`}
                 className="h-14 w-14 shrink-0 rounded-full bg-white/95 object-contain p-0.5 shadow-sm"
               />
               <div>
                 <p className="font-display text-xl font-bold text-white">
-                  Lorito&apos;s-Social-Inss
+                  {siteName}
                 </p>
                 <p
                   className="text-xs font-medium"
@@ -176,7 +178,7 @@ export const Footer: React.FC<FooterProps> = ({
           style={{ color: 'var(--text-footer-muted)' }}
         >
           <div className="space-y-1">
-            <p>Lorito&apos;s-Social-Inss · Orientação gratuita ao cidadão · Adequado à LGPD</p>
+            <p>{siteName} · Orientação gratuita ao cidadão · Adequado à LGPD</p>
             <p>Nunca solicitamos senha do Gov.br ou dados bancários.</p>
           </div>
 

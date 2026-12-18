@@ -676,7 +676,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
               <div>
                 <p className="font-bold">Confirmar exclusão definitiva?</p>
                 <p className="mt-1">
-                  Esta ação remove todas as informações salvas no Lorito&apos;s-Social-Inss e não pode ser desfeita.
+                  Esta ação remove todas as informações salvas no Loritos Benefício Negado e não pode ser desfeita.
                 </p>
                 <div className="mt-3 flex gap-3">
                   <button

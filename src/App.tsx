@@ -44,6 +44,9 @@ import type {
 } from './types';
 
 const THEME_STORAGE_KEY = 'loritos_theme_palette';
+const DEFAULT_SITE_NAME = 'Loritos Benefício Negado';
+const DEFAULT_SITE_TAGLINE = 'Orientação, acolhimento e cidadania';
+const SITE_IDENTITY_DOC_ID = 'site_identity';
 
 export default function App() {
   const [currentPage, setCurrentPage] = useState<AppPage>('home');
@@ -81,6 +84,8 @@ export default function App() {
   const [cmsFaqs, setCmsFaqs] = useState<CmsFaqItem[]>(DEFAULT_FAQS);
   const [cmsNotices, setCmsNotices] =
     useState<CmsNoticeItem[]>(DEFAULT_NOTICES);
+  const [siteName, setSiteName] = useState<string>(DEFAULT_SITE_NAME);
+  const [siteTagline, setSiteTagline] = useState<string>(DEFAULT_SITE_TAGLINE);
   const [adminStatus, setAdminStatus] = useState(false);
 
   const loadPublicCms = useCallback(async () => {
@@ -106,10 +111,23 @@ export default function App() {
         customFaqs.length > 0 ? [...customFaqs, ...DEFAULT_FAQS] : DEFAULT_FAQS,
       );
 
-      const customNotices = notSnap.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<CmsNoticeItem, 'id'>),
-      }));
+      const identityDoc = notSnap.docs.find((d) => d.id === SITE_IDENTITY_DOC_ID);
+      if (identityDoc) {
+        const data = identityDoc.data() as Partial<CmsNoticeItem>;
+        if (typeof data.title === 'string' && data.title.trim()) {
+          setSiteName(data.title.trim());
+        }
+        if (typeof data.body === 'string' && data.body.trim()) {
+          setSiteTagline(data.body.trim());
+        }
+      }
+
+      const customNotices = notSnap.docs
+        .filter((d) => d.id !== SITE_IDENTITY_DOC_ID)
+        .map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<CmsNoticeItem, 'id'>),
+        }));
       setCmsNotices(
         customNotices.length > 0 ? customNotices : DEFAULT_NOTICES,
       );
@@ -156,6 +174,10 @@ export default function App() {
     localStorage.setItem(THEME_STORAGE_KEY, themePalette);
   }, [fontScale, highContrast, themePalette]);
 
+  useEffect(() => {
+    document.title = siteName;
+  }, [siteName]);
+
   const navigate = (page: AppPage) => {
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -193,6 +215,7 @@ export default function App() {
           user={user}
           isAdmin={adminStatus}
           topNotice={cmsNotices.find((n) => n.published)}
+          siteName={siteName}
         />
 
         <main className="flex-1">
@@ -203,6 +226,8 @@ export default function App() {
               onOpenBenefit={openBenefit}
               faqs={cmsFaqs}
               notices={cmsNotices}
+              siteName={siteName}
+              siteTagline={siteTagline}
             />
           )}
 
@@ -280,6 +305,12 @@ export default function App() {
               user={user}
               isAdmin={adminStatus}
               onCmsUpdated={() => void loadPublicCms()}
+              siteName={siteName}
+              siteTagline={siteTagline}
+              onSiteIdentityChange={(nextName, nextTagline) => {
+                setSiteName(nextName);
+                setSiteTagline(nextTagline);
+              }}
               fontScale={fontScale}
               onChangeFontScale={setFontScale}
               highContrast={highContrast}
@@ -290,7 +321,7 @@ export default function App() {
           )}
 
           {currentPage === 'privacidade' && (
-            <PrivacyLgpdPage onNavigate={navigate} />
+            <PrivacyLgpdPage onNavigate={navigate} siteName={siteName} />
           )}
         </main>
 
@@ -298,6 +329,7 @@ export default function App() {
           onNavigate={navigate}
           user={user}
           isAdmin={adminStatus}
+          siteName={siteName}
         />
       </div>
     </ErrorBoundary>
