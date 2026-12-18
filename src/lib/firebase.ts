@@ -101,21 +101,19 @@ export function isUserAdmin(user: User | null): boolean {
 }
 
 export async function checkIsAdminRemote(user: User | null): Promise<boolean> {
-  if (!user || !user.emailVerified) return false;
-  if (isUserAdmin(user)) return true;
-  try {
-    const snap = await getDoc(doc(db, 'admins', user.uid));
-    return snap.exists();
-  } catch {
-    return false;
-  }
+  return isUserAdmin(user);
 }
 
 const inFlightProfileEnsures = new Map<string, Promise<void>>();
 
-export async function signInWithGoogle(): Promise<User> {
+export async function signInWithGoogle(loginHint?: string): Promise<User> {
   const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
+  const customParams: Record<string, string> = { prompt: 'select_account' };
+  const normalizedHint = (loginHint || '').trim();
+  if (normalizedHint) {
+    customParams.login_hint = normalizedHint;
+  }
+  provider.setCustomParameters(customParams);
   const result = await signInWithPopup(auth, provider);
   await result.user.getIdToken();
   await ensureUserProfile(result.user);

@@ -19,6 +19,7 @@ import {
 import type { User } from 'firebase/auth';
 import { BENEFITS_CATALOG } from '../data/benefitsCatalog';
 import {
+  ADMIN_EMAIL,
   collection,
   db,
   deleteDoc,
@@ -26,6 +27,7 @@ import {
   getDoc,
   getDocs,
   handleFirestoreError,
+  isUserAdmin,
   limit,
   makeSafeId,
   OperationType,
@@ -117,6 +119,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [savingSiteIdentity, setSavingSiteIdentity] = useState(false);
 
   const [feedback, setFeedback] = useState('');
+  const [adminEmailInput, setAdminEmailInput] = useState('');
   const [authError, setAuthError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
 
@@ -178,11 +181,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     void loadAdminData();
   }, [loadAdminData]);
 
-  const handleAdminSignIn = async () => {
+  const handleAdminSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
     setAuthError('');
+    const typedEmail = adminEmailInput.trim().toLowerCase();
+    if (!typedEmail) {
+      setAuthError('Informe o e-mail de administrador autorizado.');
+      return;
+    }
+    if (typedEmail !== ADMIN_EMAIL.toLowerCase()) {
+      setAuthError('Este e-mail não está autorizado para acesso administrativo.');
+      return;
+    }
     setSigningIn(true);
     try {
-      await signInWithGoogle();
+      const signedUser = await signInWithGoogle(typedEmail);
+      if (!isUserAdmin(signedUser)) {
+        setAuthError(
+          'A conta Google selecionada não corresponde ao e-mail de administrador autorizado.',
+        );
+      } else {
+        setAdminEmailInput('');
+      }
     } catch (err) {
       setAuthError(
         err instanceof Error
@@ -272,7 +292,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             Área Administrativa Protegida
           </h1>
           <p className="mt-2 text-center text-sm leading-relaxed text-[var(--text-secondary)]">
-            Esta área é exclusiva para contas administrativas autorizadas com e-mail verificado, permitindo gerenciar conteúdos públicos (Benefícios, FAQs, Comunicados) e estatísticas agregadas da plataforma.
+            Acesso restrito exclusivamente ao e-mail de administrador autorizado com verificação do Google. O restante da plataforma permanece livre para todos os visitantes.
           </p>
 
           {user && (
@@ -282,47 +302,71 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <strong className="text-[var(--text-primary)]">{user.email}</strong>
               </p>
               <p className="mt-1">
-                Esta conta não possui permissão de administrador. Entre com a conta administrativa autorizada.
+                Esta conta não possui permissão de administrador. Somente o e-mail autorizado pode acessar este painel.
               </p>
             </div>
           )}
 
-          {authError && (
-            <p className="mt-4 text-center text-sm font-medium text-red-600">
-              {authError}
-            </p>
-          )}
-
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              disabled={signingIn}
-              onClick={() => void handleAdminSignIn()}
-              className="tron-glow-accent inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-6 py-2.5 text-sm font-bold text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
-            >
-              <LogIn className="h-4 w-4" aria-hidden="true" />
-              <span>
-                {signingIn
-                  ? 'Conectando...'
-                  : user
-                  ? 'Trocar para conta administrativa (Google)'
-                  : 'Entrar com Google (Administração)'}
-              </span>
-            </button>
-
-            {user && (
-              <button
-                type="button"
-                onClick={() => void signOutUser()}
-                className="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]"
+          <form
+            onSubmit={(e) => void handleAdminSignIn(e)}
+            className="mx-auto mt-6 max-w-md space-y-4"
+          >
+            <div>
+              <label
+                htmlFor="admin-email-gate"
+                className="block text-sm font-bold text-[var(--text-primary)]"
               >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                <span>Sair</span>
-              </button>
-            )}
-          </div>
+                E-mail de administrador
+              </label>
+              <input
+                id="admin-email-gate"
+                type="email"
+                required
+                autoComplete="email"
+                value={adminEmailInput}
+                onChange={(e) => {
+                  setAdminEmailInput(e.target.value);
+                  if (authError) setAuthError('');
+                }}
+                placeholder="Digite seu e-mail autorizado"
+                className="mt-1.5 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm text-[var(--text-primary)]"
+              />
+            </div>
 
-          {appearanceControls}
+            {authError && (
+              <p role="alert" className="text-center text-sm font-medium text-red-600">
+                {authError}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="submit"
+                disabled={signingIn}
+                className="tron-glow-accent inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-6 py-2.5 text-sm font-bold text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {signingIn
+                    ? 'Verificando...'
+                    : user
+                    ? 'Entrar como administrador (Google)'
+                    : 'Verificar e entrar com Google'}
+                </span>
+              </button>
+
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => void signOutUser()}
+                  className="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  <span>Sair</span>
+                </button>
+              )}
+            </div>
+          </form>
         </div>
       </div>
     );
@@ -507,12 +551,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <h1 className="mt-1 font-display text-3xl font-extrabold text-[var(--text-primary)]">
               Gestão Editorial e Estatísticas
             </h1>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Administrador autenticado:{' '}
+              <strong className="text-[var(--text-primary)]">{user.email}</strong>
+            </p>
           </div>
-          <div className="flex max-w-md items-start gap-2 rounded-xl border border-[var(--accent-soft-border)] bg-[var(--accent-soft-bg)] px-4 py-2.5 text-xs text-[var(--accent-soft-text)]">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-secondary)]" aria-hidden="true" />
-            <span>
-              Conformidade LGPD: administradores gerenciam conteúdos públicos e contas básicas, sem acesso a consultas médicas, laudos ou documentos privados dos cidadãos.
-            </span>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <button
+              type="button"
+              onClick={() => void signOutUser()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Sair da conta</span>
+            </button>
+            <div className="flex max-w-md items-start gap-2 rounded-xl border border-[var(--accent-soft-border)] bg-[var(--accent-soft-bg)] px-4 py-2.5 text-xs text-[var(--accent-soft-text)]">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-secondary)]" aria-hidden="true" />
+              <span>
+                Conformidade LGPD: administradores gerenciam conteúdos públicos e contas básicas, sem acesso a consultas médicas, laudos ou documentos privados dos cidadãos.
+              </span>
+            </div>
           </div>
         </div>
 
