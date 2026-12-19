@@ -193,8 +193,40 @@ export const PartnersBoard: React.FC = () => {
                 aria-hidden="true"
               />
               <span>
-                Área comercial separada das consultorias gratuitas de orientação do Lorito&apos;s Benefício Negado. Nunca compartilhe sua senha do Gov.br com terceiros; caso alguma simulação ou consulta exija CPF ou acesso oficial, faça diretamente nos canais oficiais ou no banco autorizado.
+                Área comercial separada das consultorias gratuitas de orientação do Lorito&apos;s Benefício Negado. Nunca compartilhe sua senha do Gov.br com terceiros; caso alguma simulação ou consulta exija CPF ou autorização, faça a autorização você mesmo diretamente pelo aplicativo oficial Meu INSS ou no banco autorizado.
               </span>
+            </div>
+          </div>
+
+          <div className="themed-surface-alt mt-6 rounded-xl border p-5">
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent-link)]">
+              Como liberar a simulação de forma segura (3 passos)
+            </p>
+            <div className="mt-3 grid gap-4 sm:grid-cols-3">
+              <div>
+                <p className="font-display text-sm font-bold text-[var(--text-primary)]">
+                  1. Acesse o Meu INSS
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Entre você mesmo no aplicativo oficial Meu INSS ou em gov.br/meuinss com sua conta Gov.br (sem repassar sua senha).
+                </p>
+              </div>
+              <div>
+                <p className="font-display text-sm font-bold text-[var(--text-primary)]">
+                  2. Desbloqueie a margem
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Busque por &ldquo;Desbloquear Benefício para Empréstimo&rdquo; e conclua a confirmação solicitada pelo próprio aplicativo.
+                </p>
+              </div>
+              <div>
+                <p className="font-display text-sm font-bold text-[var(--text-primary)]">
+                  3. Faça sua simulação
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Com o benefício liberado, informe apenas os dados necessários ao banco autorizado ou atendimento para consultar as condições.
+                </p>
+              </div>
             </div>
           </div>
 
