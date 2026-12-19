@@ -6,7 +6,6 @@ import {
   HelpCircle,
   Loader2,
   Lock,
-  LogIn,
   LogOut,
   Megaphone,
   Palette,
@@ -19,15 +18,18 @@ import {
 import type { User } from 'firebase/auth';
 import { BENEFITS_CATALOG } from '../data/benefitsCatalog';
 import {
-  ADMIN_EMAIL,
+  ADMIN_EMAILS,
+  checkIsAdminRemote,
   collection,
   db,
   deleteDoc,
   doc,
+  emailToDocId,
+  formatAuthError,
   getDoc,
   getDocs,
   handleFirestoreError,
-  isUserAdmin,
+  isOwnerAdmin,
   limit,
   makeSafeId,
   OperationType,
@@ -71,7 +73,14 @@ const PALETTE_OPTIONS: { id: ThemePalette; label: string; swatch: string }[] = [
   { id: 'tron', label: 'TRON', swatch: '#00D9FF' },
 ];
 
-type AdminTab = 'stats' | 'benefits' | 'faqs' | 'notices' | 'users';
+type AdminTab = 'stats' | 'benefits' | 'faqs' | 'notices' | 'users' | 'admins';
+
+interface AdminEmailRecord {
+  id: string;
+  email: string;
+  label: string;
+  addedBy: string;
+}
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   user,
@@ -123,6 +132,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [authError, setAuthError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
 
+  const [extraAdmins, setExtraAdmins] = useState<AdminEmailRecord[]>([]);
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [newAdminLabel, setNewAdminLabel] = useState('');
+  const [savingAdminEmail, setSavingAdminEmail] = useState(false);
+  const [adminEmailError, setAdminEmailError] = useState('');
+
   useEffect(() => {
     setSiteNameDraft(siteName);
   }, [siteName]);
@@ -135,12 +150,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     if (!user || !isAdmin) return;
     setLoading(true);
     try {
-      const [evtSnap, benSnap, faqSnap, notSnap, usrSnap] = await Promise.all([
+      const [evtSnap, benSnap, faqSnap, notSnap, usrSnap, admSnap] = await Promise.all([
         getDocs(query(collection(db, 'analyticsEvents'), limit(200))),
         getDocs(query(collection(db, 'cmsBenefits'), limit(50))),
         getDocs(query(collection(db, 'cmsFaqs'), limit(50))),
         getDocs(query(collection(db, 'cmsNotices'), limit(30))),
         getDocs(query(collection(db, 'users'), limit(100))),
+        getDocs(query(collection(db, 'adminEmails'), limit(50))),
       ]);
 
       setEvents(
@@ -170,6 +186,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           })),
       );
       setUsersList(usrSnap.docs.map((d) => d.data() as UserProfileRecord));
+      setExtraAdmins(
+        admSnap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<AdminEmailRecord, 'id'>),
+        })),
+      );
     } catch (err) {
       handleFirestoreError(err, OperationType.LIST, 'adminPanel');
     } finally {
@@ -181,34 +203,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     void loadAdminData();
   }, [loadAdminData]);
 
-  const handleAdminSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAdminSignIn = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setAuthError('');
-    const typedEmail = adminEmailInput.trim().toLowerCase();
-    if (!typedEmail) {
-      setAuthError('Informe o e-mail de administrador autorizado.');
-      return;
-    }
-    if (typedEmail !== ADMIN_EMAIL.toLowerCase()) {
-      setAuthError('Este e-mail não está autorizado para acesso administrativo.');
-      return;
-    }
     setSigningIn(true);
+    const typedHint = adminEmailInput.trim().toLowerCase();
     try {
-      const signedUser = await signInWithGoogle(typedEmail);
-      if (!isUserAdmin(signedUser)) {
+      const signedUser = await signInWithGoogle(typedHint || undefined, {
+        ensureProfileOnlyIfAdmin: true,
+      });
+      const allowed = await checkIsAdminRemote(signedUser);
+      if (!allowed) {
         setAuthError(
-          'A conta Google selecionada não corresponde ao e-mail de administrador autorizado.',
+          `A conta ${signedUser.email || 'selecionada'} ainda não está na lista de administradores. Clique em "Continuar com Google" para escolher uma conta autorizada.`,
         );
       } else {
         setAdminEmailInput('');
       }
     } catch (err) {
-      setAuthError(
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível autenticar agora. Tente novamente.',
-      );
+      setAuthError(formatAuthError(err));
     } finally {
       setSigningIn(false);
     }
@@ -311,61 +324,92 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             onSubmit={(e) => void handleAdminSignIn(e)}
             className="mx-auto mt-6 max-w-md space-y-4"
           >
-            <div>
+            <button
+              type="submit"
+              disabled={signingIn}
+              className="flex min-h-[50px] w-full items-center justify-center gap-3 rounded-xl border border-[#dadce0] bg-white px-5 py-2.5 text-sm font-semibold text-[#1f1f1f] shadow-sm transition-colors hover:bg-[#f8f9fa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-link)] disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {signingIn ? (
+                <Loader2 className="h-5 w-5 animate-spin text-[#1a73e8]" aria-hidden="true" />
+              ) : (
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-5 w-5 shrink-0"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="#4285F4"
+                    d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.27 14.29A7.18 7.18 0 0 1 4.89 12c0-.79.14-1.57.38-2.29V6.62H1.29A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.98-3.09z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                  />
+                </svg>
+              )}
+              <span>
+                {signingIn
+                  ? 'Conectando ao Google...'
+                  : user
+                  ? 'Trocar conta e entrar com Google'
+                  : 'Continuar com Google'}
+              </span>
+            </button>
+
+            <div className="pt-1">
               <label
                 htmlFor="admin-email-gate"
-                className="block text-sm font-bold text-[var(--text-primary)]"
+                className="block text-xs font-semibold text-[var(--text-secondary)]"
               >
-                E-mail de administrador
+                E-mail de administrador (opcional — ajuda a abrir direto a conta certa no Google)
               </label>
               <input
                 id="admin-email-gate"
                 type="email"
-                required
                 autoComplete="email"
                 value={adminEmailInput}
                 onChange={(e) => {
                   setAdminEmailInput(e.target.value);
                   if (authError) setAuthError('');
                 }}
-                placeholder="Digite seu e-mail autorizado"
+                placeholder="ex.: seu-email@gmail.com"
                 className="mt-1.5 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm text-[var(--text-primary)]"
               />
             </div>
 
             {authError && (
-              <p role="alert" className="text-center text-sm font-medium text-red-600">
+              <p
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-center text-sm font-medium text-red-700"
+              >
                 {authError}
               </p>
             )}
 
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="submit"
-                disabled={signingIn}
-                className="tron-glow-accent inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-6 py-2.5 text-sm font-bold text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
-              >
-                <LogIn className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {signingIn
-                    ? 'Verificando...'
-                    : user
-                    ? 'Entrar como administrador (Google)'
-                    : 'Verificar e entrar com Google'}
-                </span>
-              </button>
-
               {user && (
                 <button
                   type="button"
                   onClick={() => void signOutUser()}
-                  className="inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]"
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]"
                 >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
-                  <span>Sair</span>
+                  <span>Sair da conta atual</span>
                 </button>
               )}
             </div>
+
+            <p className="text-center text-xs text-[var(--text-muted)]">
+              A liberação é validada automaticamente pelo Google e pelas regras do servidor. Nenhuma senha é digitada neste site.
+            </p>
           </form>
         </div>
       </div>
@@ -535,6 +579,51 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   };
 
+  const canManageAdminEmails = isOwnerAdmin(user);
+
+  const handleAddAdminEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdminEmailError('');
+    setFeedback('');
+    const normalized = newAdminEmail.trim().toLowerCase();
+    if (!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(normalized)) {
+      setAdminEmailError('Informe um endereço de e-mail válido.');
+      return;
+    }
+    if (ADMIN_EMAILS.includes(normalized)) {
+      setAdminEmailError('Este e-mail já é um administrador principal.');
+      return;
+    }
+    const id = emailToDocId(normalized);
+    setSavingAdminEmail(true);
+    try {
+      await setDoc(doc(db, 'adminEmails', id), {
+        email: normalized,
+        label: newAdminLabel.trim().slice(0, 120) || 'Administrador adicional',
+        addedBy: user.uid,
+        createdAt: serverTimestamp(),
+      });
+      setNewAdminEmail('');
+      setNewAdminLabel('');
+      setFeedback(`E-mail ${normalized} liberado como administrador.`);
+      await loadAdminData();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `adminEmails/${id}`);
+    } finally {
+      setSavingAdminEmail(false);
+    }
+  };
+
+  const handleRemoveAdminEmail = async (record: AdminEmailRecord) => {
+    try {
+      await deleteDoc(doc(db, 'adminEmails', record.id));
+      setFeedback(`Acesso administrativo de ${record.email} removido.`);
+      await loadAdminData();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `adminEmails/${record.id}`);
+    }
+  };
+
   const eventCounts = events.reduce<Record<string, number>>((acc, e) => {
     acc[e.eventType] = (acc[e.eventType] || 0) + 1;
     return acc;
@@ -594,7 +683,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               maxLength={180}
               value={siteNameDraft}
               onChange={(e) => setSiteNameDraft(e.target.value)}
-              placeholder="Ex.: Loritos Benefício Negado"
+              placeholder="Ex.: Lorito's Benefício Negado"
               className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--text-primary)]"
             />
           </div>
@@ -633,6 +722,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             { id: 'faqs' as const, label: 'Perguntas Frequentes', icon: HelpCircle },
             { id: 'notices' as const, label: 'Avisos e Comunicados', icon: Megaphone },
             { id: 'users' as const, label: 'Usuários', icon: Users },
+            { id: 'admins' as const, label: 'E-mails Admin', icon: ShieldCheck },
           ].map((item) => {
             const Icon = item.icon;
             return (
@@ -976,6 +1066,116 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   )}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {tab === 'admins' && (
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="themed-card space-y-4 rounded-2xl border p-6 lg:col-span-5">
+                <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                  Liberar outro e-mail seu
+                </h2>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Adicione outros e-mails Google seus para poder entrar neste painel com qualquer um deles — visitantes comuns continuam bloqueados.
+                </p>
+
+                {canManageAdminEmails ? (
+                  <form
+                    onSubmit={(e) => void handleAddAdminEmail(e)}
+                    className="space-y-3"
+                  >
+                    <input
+                      type="email"
+                      required
+                      maxLength={200}
+                      value={newAdminEmail}
+                      onChange={(e) => {
+                        setNewAdminEmail(e.target.value);
+                        if (adminEmailError) setAdminEmailError('');
+                      }}
+                      placeholder="outro-email@gmail.com"
+                      className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm text-[var(--text-primary)]"
+                    />
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={newAdminLabel}
+                      onChange={(e) => setNewAdminLabel(e.target.value)}
+                      placeholder="Identificação (ex.: Meu celular, Reserva)"
+                      className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm text-[var(--text-primary)]"
+                    />
+                    {adminEmailError && (
+                      <p role="alert" className="text-xs font-semibold text-red-600">
+                        {adminEmailError}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={savingAdminEmail}
+                      className="tron-glow-accent inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-bold text-[var(--accent-primary-text)] disabled:opacity-60"
+                    >
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      <span>
+                        {savingAdminEmail ? 'Salvando...' : 'Liberar e-mail'}
+                      </span>
+                    </button>
+                  </form>
+                ) : (
+                  <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] p-3 text-xs text-[var(--text-secondary)]">
+                    Apenas as contas principais do proprietário podem adicionar ou remover novos e-mails administradores.
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-3 lg:col-span-7">
+                {ADMIN_EMAILS.map((ownerEmail) => (
+                  <div
+                    key={ownerEmail}
+                    className="themed-card flex items-center justify-between gap-3 rounded-2xl border p-4"
+                  >
+                    <div>
+                      <p className="text-xs font-semibold text-[var(--accent-secondary)]">
+                        Administrador principal (protegido)
+                      </p>
+                      <p className="mt-0.5 text-sm font-bold text-[var(--text-primary)]">
+                        {ownerEmail}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+
+                {extraAdmins.map((record) => (
+                  <div
+                    key={record.id}
+                    className="themed-card flex items-center justify-between gap-3 rounded-2xl border p-4"
+                  >
+                    <div>
+                      <p className="text-xs font-semibold text-[var(--accent-link)]">
+                        {record.label || 'Administrador adicional'}
+                      </p>
+                      <p className="mt-0.5 text-sm font-bold text-[var(--text-primary)]">
+                        {record.email}
+                      </p>
+                    </div>
+                    {canManageAdminEmails && (
+                      <button
+                        type="button"
+                        aria-label={`Remover acesso de ${record.email}`}
+                        onClick={() => void handleRemoveAdminEmail(record)}
+                        className="rounded-lg p-2 text-[var(--text-muted)] hover:bg-red-50 hover:text-red-700"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+
+                {extraAdmins.length === 0 && (
+                  <p className="themed-card rounded-2xl border p-4 text-xs text-[var(--text-secondary)]">
+                    Nenhum e-mail adicional cadastrado ainda. Use o formulário ao lado para liberar outros e-mails seus.
+                  </p>
+                )}
+              </div>
             </div>
           )}
         </div>

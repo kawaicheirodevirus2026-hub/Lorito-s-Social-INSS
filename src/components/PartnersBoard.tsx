@@ -174,7 +174,7 @@ export const PartnersBoard: React.FC = () => {
             <div>
               <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--accent-link)]">
                 <Building2 className="h-4 w-4" aria-hidden="true" />
-                <span>Quadro Separado · Cold Consig / Code Consig</span>
+                <span>Cold Consig / Code Consig</span>
               </p>
               <h2
                 id="quadro-separado-titulo"
@@ -193,7 +193,7 @@ export const PartnersBoard: React.FC = () => {
                 aria-hidden="true"
               />
               <span>
-                Área comercial separada das ferramentas gratuitas de orientação do INSS. Nunca informe senhas do Gov.br para contratação ou simulação.
+                Área comercial separada das consultorias gratuitas de orientação do Lorito&apos;s Benefício Negado. Nunca compartilhe sua senha do Gov.br com terceiros; caso alguma simulação ou consulta exija CPF ou acesso oficial, faça diretamente nos canais oficiais ou no banco autorizado.
               </span>
             </div>
           </div>
@@ -215,7 +215,7 @@ export const PartnersBoard: React.FC = () => {
                 Prime Créditos — LOAS/BPC e Cartão de Crédito
               </h2>
               <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">
-                Quadro separado exclusivo para as soluções da Prime Créditos (Agente Autorizado HCRED). Atendimento direto pelo contato (62) 9 9579-5564.
+                Exclusivo para as soluções da Prime Créditos (Agente Autorizado HCRED). Atendimento direto pelo contato (62) 9 9579-5564.
               </p>
             </div>
           </div>
@@ -231,7 +231,7 @@ export const PartnersBoard: React.FC = () => {
             <div>
               <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--accent-link)]">
                 <HardHat className="h-4 w-4" aria-hidden="true" />
-                <span>Quadro Separado · Auxílio-Acidente INSS</span>
+                <span>Auxílio-Acidente INSS</span>
               </p>
               <h2 className="mt-1.5 font-display text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl">
                 Orientação Especializada em Auxílio-Acidente

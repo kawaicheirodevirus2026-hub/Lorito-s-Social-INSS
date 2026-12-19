@@ -26,7 +26,7 @@ export const Header: React.FC<HeaderProps> = ({
   user,
   isAdmin,
   topNotice,
-  siteName = 'Loritos Benefício Negado',
+  siteName = "Lorito's Benefício Negado",
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 

@@ -22,7 +22,7 @@ export const Footer: React.FC<FooterProps> = ({
   onNavigate,
   user,
   isAdmin,
-  siteName = 'Loritos Benefício Negado',
+  siteName = "Lorito's Benefício Negado",
 }) => {
   const userLabel = user?.displayName
     ? user.displayName.split(' ')[0]
@@ -120,7 +120,7 @@ export const Footer: React.FC<FooterProps> = ({
               </li>
               <li>
                 <button type="button" onClick={() => onNavigate('parceiros')} className="hover:underline">
-                  Quadro Separado · Consignado
+                  Consignado
                 </button>
               </li>
               <li>

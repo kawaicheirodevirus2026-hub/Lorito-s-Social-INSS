@@ -29,9 +29,33 @@ service cloud.firestore {
       return isVerifiedUser() && request.auth.uid == userId;
     }
 
+    function emailToDocId(email) {
+      return email.lower().replace('@', '_at_').replace('\\.', '_dot_').replace('\\+', '_plus_');
+    }
+
+    function isOwnerAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'mestre77.2057@gmail.com' ||
+        request.auth.token.email == 'kawaicheirodevirus2026@gmail.com'
+      );
+    }
+
     function isAdmin() {
-      return isVerifiedUser() &&
-        request.auth.token.email == 'kawaicheirodevirus2026@gmail.com';
+      return isOwnerAdmin() || (
+        isVerifiedUser() &&
+        request.auth.token.email is string &&
+        exists(/databases/$(database)/documents/adminEmails/$(emailToDocId(request.auth.token.email)))
+      );
+    }
+
+    function isValidAdminEmail(data) {
+      return data.keys().hasAll(['email', 'label', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'label', 'addedBy', 'createdAt']) &&
+        data.email is string && data.email.size() > 3 && data.email.size() <= 200 &&
+        data.email.matches('^[a-z0-9._+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$') &&
+        data.label is string && data.label.size() <= 120 &&
+        data.addedBy is string && data.addedBy.size() > 0 && data.addedBy.size() <= 128 &&
+        data.createdAt is timestamp;
     }
 
     function isValidUserProfile(data) {
@@ -160,6 +184,22 @@ service cloud.firestore {
 
     match /admins/{adminId} {
       allow read, write: if false;
+    }
+
+    match /adminEmails/{emailId} {
+      allow get: if isValidId(emailId) && isVerifiedUser() && (
+        isOwnerAdmin() ||
+        (request.auth.token.email is string && emailId == emailToDocId(request.auth.token.email))
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(emailId) &&
+        isOwnerAdmin() &&
+        isValidAdminEmail(incoming()) &&
+        emailId == emailToDocId(incoming().email) &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(emailId) && isOwnerAdmin();
     }
 
     match /users/{userId} {

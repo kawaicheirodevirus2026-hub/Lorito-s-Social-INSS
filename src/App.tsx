@@ -44,7 +44,7 @@ import type {
 } from './types';
 
 const THEME_STORAGE_KEY = 'loritos_theme_palette';
-const DEFAULT_SITE_NAME = 'Loritos Benefício Negado';
+const DEFAULT_SITE_NAME = "Lorito's Benefício Negado";
 const DEFAULT_SITE_TAGLINE = 'Orientação, acolhimento e cidadania';
 const SITE_IDENTITY_DOC_ID = 'site_identity';
 

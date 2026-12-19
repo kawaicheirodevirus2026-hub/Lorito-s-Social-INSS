@@ -76,7 +76,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   onOpenBenefit,
   faqs,
   notices,
-  siteName = 'Loritos Benefício Negado',
+  siteName = "Lorito's Benefício Negado",
   siteTagline = 'Orientação, acolhimento e cidadania',
 }) => {
   const [openFaqId, setOpenFaqId] = useState<string | null>(faqs[0]?.id ?? null);

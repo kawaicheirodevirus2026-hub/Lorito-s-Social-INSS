@@ -29,7 +29,11 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 
-export const ADMIN_EMAIL = 'kawaicheirodevirus2026@gmail.com';
+export const ADMIN_EMAIL = 'mestre77.2057@gmail.com';
+export const ADMIN_EMAILS = [
+  'mestre77.2057@gmail.com',
+  'kawaicheirodevirus2026@gmail.com',
+];
 
 export enum OperationType {
   CREATE = 'create',
@@ -95,18 +99,74 @@ async function testConnection() {
 
 void testConnection();
 
-export function isUserAdmin(user: User | null): boolean {
+export function emailToDocId(email: string): string {
+  return email
+    .trim()
+    .toLowerCase()
+    .replace(/@/g, '_at_')
+    .replace(/\./g, '_dot_')
+    .replace(/\+/g, '_plus_');
+}
+
+export function isOwnerAdmin(user: User | null): boolean {
   if (!user || !user.emailVerified) return false;
-  return (user.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  const email = (user.email || '').toLowerCase();
+  return ADMIN_EMAILS.includes(email);
+}
+
+export function isUserAdmin(user: User | null): boolean {
+  return isOwnerAdmin(user);
 }
 
 export async function checkIsAdminRemote(user: User | null): Promise<boolean> {
-  return isUserAdmin(user);
+  if (!user || !user.emailVerified || !user.email) return false;
+  if (isOwnerAdmin(user)) return true;
+  try {
+    const id = emailToDocId(user.email);
+    if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) return false;
+    const snap = await getDoc(doc(db, 'adminEmails', id));
+    return snap.exists();
+  } catch {
+    return false;
+  }
 }
 
 const inFlightProfileEnsures = new Map<string, Promise<void>>();
 
-export async function signInWithGoogle(loginHint?: string): Promise<User> {
+export function formatAuthError(error: unknown): string {
+  const code =
+    error && typeof error === 'object' && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
+  const msg = error instanceof Error ? error.message : String(error || '');
+
+  if (
+    code === 'auth/popup-closed-by-user' ||
+    code === 'auth/cancelled-popup-request' ||
+    msg.includes('popup-closed-by-user') ||
+    msg.includes('cancelled-popup-request')
+  ) {
+    return 'Login cancelado antes de concluir. Clique novamente para escolher sua conta Google.';
+  }
+  if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
+    return 'O navegador bloqueou a janela do Google. Permita pop-ups para este site e tente novamente.';
+  }
+  if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+    return 'Este endereço ainda não está liberado no Firebase Authentication. Adicione o domínio em Authentication → Settings → Authorized domains no Console do Firebase.';
+  }
+  if (
+    code === 'auth/network-request-failed' ||
+    msg.includes('network-request-failed')
+  ) {
+    return 'Sem conexão no momento para autenticar com o Google. Verifique sua internet e tente novamente.';
+  }
+  return 'Não foi possível concluir o login com o Google agora. Tente novamente.';
+}
+
+export async function signInWithGoogle(
+  loginHint?: string,
+  options?: { ensureProfileOnlyIfAdmin?: boolean },
+): Promise<User> {
   const provider = new GoogleAuthProvider();
   const customParams: Record<string, string> = { prompt: 'select_account' };
   const normalizedHint = (loginHint || '').trim();
@@ -116,7 +176,14 @@ export async function signInWithGoogle(loginHint?: string): Promise<User> {
   provider.setCustomParameters(customParams);
   const result = await signInWithPopup(auth, provider);
   await result.user.getIdToken();
-  await ensureUserProfile(result.user);
+  if (options?.ensureProfileOnlyIfAdmin) {
+    const allowed = await checkIsAdminRemote(result.user);
+    if (allowed) {
+      await ensureUserProfile(result.user);
+    }
+  } else {
+    await ensureUserProfile(result.user);
+  }
   return result.user;
 }
 
